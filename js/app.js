@@ -396,7 +396,7 @@
   };
   const withZones = ids => withGroups([...ids].flatMap(id => { const e = A.board.get(id); return e && e.type === 'zone' ? [id, ...G.inZone(A.board, e)] : [id]; }));
   const symAt = b => ({ type: 'sym', kind: A.options.sym, ...b, ...A.style.sym });
-  const shapeAt = b => ({ type: 'shape', kind: A.options.kind, ...b, text: '', ...A.style.shape });
+  const shapeAt = b => ({ type: 'shape', kind: A.options.kind, ...b, text: '', ...A.style.shape, ...(A.author ? { by: A.author } : {}) });
   function erase(p, touch) {
     const tol = (touch ? 16 : 10) / A.view.z;
     for (const el of [...A.board.els.values()]) if (el.type === 'pen' && !el.lock && G.hit(el, p, tol, A.board.get)) A.board.removeMany([el.id]);
@@ -569,7 +569,8 @@
   }, { passive: false });
 
   // ---------- text editing ----------
-  let area = null, editNew = false;
+  // known: the text that both the board and the writing box had last. typed: something was written here.
+  let area = null, editNew = false, known = '', typed = false, sendTimer = 0;
   function editBox(el) {
     if (el.type !== 'arrow') return { ...R.textBox(el, A.board), cx: el.x + el.w / 2, cy: el.y + el.h / 2, ew: el.w, eh: el.h, rot: el.rot || 0 };
     const m = G.arrowGeom(el, A.board.get).mid;
@@ -579,14 +580,17 @@
     if (A.editing) closeEditor();
     const el = A.board.get(id);
     if (!el || !EDIT.has(el.type) || A.readonly) return;
-    A.editing = id; editNew = !!isNew; A.sel = new Set([id]); A.board.begin();
+    A.editing = id; editNew = !!isNew; A.sel = new Set([id]); A.board.run = {}; A.board.begin();
     area = document.createElement('textarea');
-    area.value = el.text || ''; area.spellcheck = false; area.setAttribute('aria-label', 'Textul elementului');
+    area.value = known = el.text || ''; typed = false; area.spellcheck = false; area.setAttribute('aria-label', 'Textul elementului');
     area.addEventListener('input', onInput); area.addEventListener('keydown', onEditKey);
+    const box = area; area.addEventListener('compositionstart', () => { box.composing = true; }); area.addEventListener('compositionend', () => { box.composing = false; if (area === box) onInput(); });
     // The style palette may have opened over the element: bring it out if there is room.
     if (!isNew) { const i = insets(), b = G.bounds(el, A.board.get); if (b.w * A.view.z < W - i.l - i.r && b.h * A.view.z < H - i.t - i.b) fitIfHidden(id); }
     if (A.phone) closeUp(el);
-    layer.append(area); placeEditor(); area.focus({ preventScroll: true }); area.select();
+    layer.append(area); placeEditor(); area.focus({ preventScroll: true });
+    // A list, or a text that others see, goes on at its end; a short one is ready to be replaced.
+    if (!isNew && (A.onpatches || known.includes('\n'))) area.setSelectionRange(known.length, known.length); else area.select();
     draw(); A.onchange();
   }
   // On a phone the text being written must be large enough to read and stay above the keyboard.
@@ -615,7 +619,30 @@
   function onInput() {
     const el = A.board.get(A.editing);
     if (!el) return closeEditor();
-    A.board.edit(el.id, { text: area.value }); refit(el); draw();
+    // While a letter is being composed, the box must not change under it; what others wrote is joined right after.
+    if (area.composing && (el.text || '') !== known) return;
+    typed = typed || area.value !== known;
+    adopt(el); A.board.edit(el.id, { text: area.value }); known = area.value; refit(el); draw();
+    if (A.onpatches && !sendTimer) sendTimer = setTimeout(sendText, 400);
+  }
+  // Brings into the box what others wrote in the same text, keeping the place of the cursor.
+  function adopt(el) {
+    const has = el.text || '', mine = area.value;
+    if (has === known) return;
+    const next = AC.mergeText(known, mine, has); known = has;
+    if (next === mine) return;
+    let p = 0, q = 0; const n = Math.min(mine.length, next.length);
+    while (p < n && mine[p] === next[p]) p++;
+    while (q < n - p && mine[mine.length - 1 - q] === next[next.length - 1 - q]) q++;
+    const move = c => (c <= p ? c : c >= mine.length - q ? c + next.length - mine.length : Math.min(c, next.length - q)), a = move(area.selectionStart), b = move(area.selectionEnd);
+    area.value = next; area.setSelectionRange(a, b);
+  }
+  // In a live session the others see the text while it is being written.
+  function sendText() {
+    clearTimeout(sendTimer); sendTimer = 0;
+    if (!A.editing || !area) return;
+    if (area.composing) { sendTimer = setTimeout(sendText, 400); return; }
+    if (A.onpatches && area.value.trim()) A.board.commit();
   }
   function onEditKey(e) {
     e.stopPropagation();
@@ -639,17 +666,20 @@
   }
   function closeEditor() {
     if (!A.editing) return;
-    const el = A.board.get(A.editing), value = area.value.replace(/\s+$/, '');
+    const el = A.board.get(A.editing);
+    clearTimeout(sendTimer); sendTimer = 0;
+    if (el) { typed = typed || area.value !== known; adopt(el); }
+    const value = area.value.replace(/\s+$/, '');
     A.editing = null; area.remove(); area = null;
     if (el) {
       if (!value && (el.type === 'text' || (el.type === 'node' && editNew && (el.parent || !M.kids(A.board, el.id).length)))) {
         const parent = el.parent; A.board.removeMany(commentLine && editNew ? [commentLine, el.id] : [el.id]); A.sel.delete(el.id);
         if (parent) { A.sel = new Set([parent]); layoutMind(parent); }
-      } else {
+      } else if (typed || !value) {
         A.board.edit(el.id, { text: el.type === 'arrow' && !value ? null : value }); if (!el.fit) refit(el);
       }
     }
-    commentLine = null; A.board.commit(); draw(); A.onchange();
+    commentLine = null; A.board.commit(); A.board.run = null; draw(); A.onchange();
   }
   function noteBeside(id) {
     const o = A.board.get(id), boxes = [...A.board.els.values()].filter(e => e.type !== 'arrow' && e.id !== id).map(e => G.bounds(e, A.board.get));
@@ -1017,18 +1047,21 @@
   // Changes made elsewhere: in another tab or by someone in the session.
   function receive(patches) {
     A.board.apply(patches); A.sel = new Set([...A.sel].filter(A.board.get));
-    if (A.editing) { const el = A.board.get(A.editing); if (!el) closeEditor(); else placeEditor(); }
+    if (A.editing) { const el = A.board.get(A.editing); if (!el) closeEditor(); else { if (!area.composing) adopt(el); placeEditor(); } }
     draw(); A.onchange();
   }
   // Two people may add a branch in the same place; the leader's device then arranges the map again.
-  let layTimer; const lay = new Set();
-  function relayout(ids) {
+  let layTimer; const lay = new Set(), grown = new Set();
+  function relayout(ids, joined = []) {
+    // A text joined from two has another size than either of them.
+    for (const id of joined) grown.add(id);
     for (const id of ids) if (A.board.get(id)?.type === 'node') lay.add(id);
-    clearTimeout(layTimer); if (!lay.size) return;
+    clearTimeout(layTimer); if (!lay.size && !grown.size) return;
     layTimer = setTimeout(() => {
-      if (A.board.tx || drag) return relayout([]);
+      if ((A.board.tx && A.board.tx.size) || drag) return relayout([]);
       const roots = new Set([...lay].map(id => A.board.get(id) && M.rootOf(A.board, id)?.id).filter(Boolean)); lay.clear();
       for (const r of roots) layoutMind(r);
+      for (const id of grown) { const el = A.board.get(id); if (el && el.type !== 'node' && !el.fit) refit(el); } grown.clear();
       A.board.commit(true); draw();
     }, 250);
   }

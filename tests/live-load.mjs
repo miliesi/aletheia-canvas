@@ -23,6 +23,7 @@ function person(host, name) {
 }
 const until = async (what, test, ms = 15000) => { const t = Date.now(); while (!test()) { if (Date.now() - t > ms) throw new Error('timeout: ' + what); await wait(10); } return Date.now() - t; };
 const state = b => JSON.stringify([...b.els.values()].sort((a, b) => (a.id < b.id ? -1 : 1)).map(e => Object.fromEntries(Object.entries(e).sort(([a], [b]) => (a < b ? -1 : 1)))));
+const rows = [];
 const note = () => ({ type: 'note', x: rnd() * 2000, y: rnd() * 2000, w: 185, h: 185, text: 'Rugăciune ' + Math.floor(rnd() * 1000), fill: '#f6d97a' });
 function act(p) {
   const b = p.board, all = [...b.els.values()], free = all.filter(e => !e.lock), r = rnd();
@@ -30,9 +31,10 @@ function act(p) {
   else if (r < 0.45) b.add({ type: 'arrow', a: { id: pick(free).id, x: 0, y: 0 }, b: { x: 5, y: 5 }, style: 'curve', heads: 'end', sw: 2, color: '#0f1e33' });
   else if (r < 0.58) { const n = free.filter(e => e.type === 'node'); b.add({ type: 'node', x: 0, y: 0, w: 110, h: 56, text: 'r', ord: 0, side: 1, color: '#0f1e33', ...(n.length ? { parent: pick(n).id } : {}) }); }
   else if (r < 0.64) { const n = free.filter(e => e.type === 'node' && e.parent), k = pick(n), t = pick(free.filter(e => e.type === 'node')); if (k && t && !AC.mind.subtree(b, k.id).includes?.(t.id)) b.edit(k.id, { parent: t.id }); }
-  else if (r < 0.74) b.removeMany([pick(free).id]);
-  else if (r < 0.8) { b.undo(); return; }
-  else { const e = pick(free); if (e.type !== 'arrow') b.edit(e.id, { x: rnd() * 2000, text: p.name + Math.floor(rnd() * 99) }); }
+  else if (r < 0.74) b.removeMany([pick(free.filter(e => e.id !== 'lista')).id]);
+  else if (r < 0.8) { const t = JSON.stringify(b.undoStack.at(-1) || ''); if (!t.includes('lista')) b.undo(); return; }
+  else if (r < 0.9 && b.get('lista')) { const e = b.get('lista'), row = `${p.name} rând ${p.rows = (p.rows || 0) + 1}`; b.edit('lista', { text: e.text + '\n' + row }); rows.push(row); }
+  else { const e = pick(free.filter(e => e.id !== 'lista')); if (e.type !== 'arrow') b.edit(e.id, { x: rnd() * 2000, text: p.name + Math.floor(rnd() * 99) }); }
   b.commit();
 }
 const converge = (what, ms) => until(what, () => { if (!all.every(p => p.s.live && !p.s.sync.pending.length)) return false; const a = state(host.board); return all.every(p => state(p.board) === a); }, ms);
@@ -57,8 +59,10 @@ const locked = [...host.board.els.values()].find(e => e.type === 'note'); host.b
 g.board.edit(locked.id, { x: 9999, lock: null }); g.board.commit(); g.board.remove(locked.id); g.board.commit(); await converge('locked');
 check(host.board.get(locked.id)?.lock && host.board.get(locked.id).x !== 9999 && g.board.get(locked.id)?.lock === true, 'a guest cannot change, unlock or delete what the leader locked');
 
+host.board.add({ type: 'text', x: 0, y: 0, w: 300, h: 40, text: 'Lista grupei', id: 'lista', fs: 20, color: '#0f1e33' }); host.board.commit(); await converge('list');
 let n = 0; for (let k = 0; k < 25; k++) { for (const p of all) if (rnd() < 0.6) { act(p); n++; } await wait(30); }
 let t = await converge('storm'); check(true, `${n} changes at once: all boards the same after ${t} ms (${host.board.els.size} elements)`);
+const kept = () => rows.filter(r => !`${host.board.get('lista').text}\n`.includes(`\n${r}\n`)).length; check(rows.length > 20 && !kept(), `${rows.length} rows written in the same list by everyone, ${kept()} lost`);
 const roots = [...host.board.els.values()].every(e => e.type !== 'node' || AC.mind.rootOf(host.board, e.id)); check(roots, 'no branch hangs in the air');
 
 // Some lose the connection while they work, then the leader does.

@@ -345,6 +345,8 @@
         shapePath(ctx, el);
         if (el.fill !== 'none') { ctx.fillStyle = el.fill; ctx.fill(); }
         if (el.stroke !== 'none' && el.sw) { ctx.strokeStyle = el.stroke; ctx.lineWidth = el.sw; ctx.lineJoin = 'round'; setDash(ctx, el.bs, el.sw); const edge = el.rg && el.kind === 'round' ? roundPoints(0, 0, el.w, el.h, Math.min(22, el.w / 3, el.h / 3)) : el.rg && G.outline(el).map(p => ({ x: p.x + el.w / 2, y: p.y + el.h / 2 })), draw = () => (edge ? strokeSketch(ctx, edge, true, el, el.bs) : ctx.stroke()); draw(); ctx.setLineDash([]); if (el.bs === 'double') { ctx.strokeStyle = el.fill === 'none' ? PAPER : el.fill; ctx.lineWidth = el.sw / 3; draw(); } }
+        // Many shapes have no free corner inside, so the name of the author stands under them.
+        if (el.by) { const w = Math.max(el.w, 160); ctx.globalAlpha = 0.72 * alpha; drawText(ctx, { text: el.by }, { x: (el.w - w) / 2, y: el.h + (el.stroke === 'none' ? 0 : el.sw / 2) + 4, w, h: 18, fs: 12.5, weight: 600, align: 'center', color: INK }); ctx.globalAlpha = alpha; }
         break;
       case 'block':
         ctx.fillStyle = el.color === INK ? '#fffdf8' : mix(el.color, '#ffffff', 0.86); ctx.beginPath(); ctx.roundRect(0, 0, el.w, el.h, 6); ctx.fill();

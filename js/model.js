@@ -11,10 +11,77 @@
     return Array.from(b, x => (x % 36).toString(36)).join('');
   };
 
+  // ---------- one text, several writers ----------
+  // What changed from one text to the other: [from, to, new text], in places of the first one.
+  function changes(a, b) {
+    if (a === b) return [];
+    let p = 0, q = 0; const n = Math.min(a.length, b.length);
+    while (p < n && a[p] === b[p]) p++;
+    while (q < n - p && a[a.length - 1 - q] === b[b.length - 1 - q]) q++;
+    if (p + q === a.length || p + q === b.length) return [[p, a.length - q, b.slice(p, b.length - q)]];
+    // The end they share counts only in whole lines: a space at the end of two different rows is not the same space.
+    const nl = a.indexOf('\n', a.length - q); q = nl < 0 ? 0 : a.length - nl;
+    const x = a.slice(p, a.length - q), y = b.slice(p, b.length - q), whole = [[p, a.length - q, y]];
+    const s = x.match(/\s|[^\s]+/g), t = y.match(/\s|[^\s]+/g), w = t.length + 1;
+    if (s.length * t.length > 1e6) return whole;
+    const len = new Uint32Array((s.length + 1) * w);
+    for (let i = s.length - 1; i >= 0; i--) for (let j = t.length - 1; j >= 0; j--) len[i * w + j] = s[i] === t[j] ? len[(i + 1) * w + j + 1] + 1 : Math.max(len[(i + 1) * w + j], len[i * w + j + 1]);
+    const out = []; let i = 0, j = 0, at = p, open = null;
+    while (i < s.length || j < t.length) {
+      if (i < s.length && j < t.length && s[i] === t[j]) { at += s[i].length; i++; j++; open = null; continue; }
+      if (!open) out.push(open = [at, at, '']);
+      if (j >= t.length || (i < s.length && len[(i + 1) * w + j] >= len[i * w + j + 1])) { at += s[i].length; open[1] = at; i++; } else open[2] += t[j++];
+    }
+    return out;
+  }
+  // Puts the change from `was` to `to` on `cur`, which someone else may have changed meanwhile. Everyone does this
+  // in the same order, so everyone gets the same text. Lines written at the same time are all kept.
+  function mergeText(was, to, cur) {
+    if (cur === was || cur === to) return to;
+    if (to === was) return cur;
+    const A = changes(was, cur), B = changes(was, to), rank = s => (s[0] === '\n' ? 2 : /\s/.test(s[0]) ? 1 : 0), fresh = h => h[0] === h[1];
+    const render = (list, from, end) => { let r = '', at = from; for (const [f, t, ins] of list) { r += was.slice(at, f) + ins; at = t; } return r + was.slice(at, end); };
+    let out = '', at = 0, i = 0, j = 0;
+    while (i < A.length || j < B.length) {
+      const a = A[i], b = B[j];
+      if (a && b && fresh(a) && fresh(b) && a[0] === b[0]) {
+        // At the same place: a word goes on before a space, a space before a new line, otherwise the first to come.
+        out += was.slice(at, a[0]) + (rank(b[2]) < rank(a[2]) ? b[2] + a[2] : a[2] + b[2]); at = a[0]; i++; j++; continue;
+      }
+      if (!b || (a && a[1] <= b[0])) { out += was.slice(at, a[0]) + a[2]; at = a[1]; i++; continue; }
+      if (!a || b[1] <= a[0]) { out += was.slice(at, b[0]) + b[2]; at = b[1]; j++; continue; }
+      const from = Math.min(a[0], b[0]), la = [], lb = []; let end = from + 1;
+      for (let more = true; more;) {
+        more = false;
+        while (i < A.length && A[i][0] < end) { end = Math.max(end, A[i][1]); la.push(A[i++]); more = true; }
+        while (j < B.length && B[j][0] < end) { end = Math.max(end, B[j][1]); lb.push(B[j++]); more = true; }
+      }
+      // The same words changed twice: the later one stays, but nothing that was only added is lost.
+      out += was.slice(at, from) + (la.every(fresh) ? render(lb, from, end) + la.map(h => h[2]).join('') : lb.every(fresh) ? render(la, from, end) + lb.map(h => h[2]).join('') : render(lb, from, end)); at = end;
+    }
+    return out + was.slice(at);
+  }
+  AC.mergeText = mergeText;
+  // Several small steps of writing become one step for undo, unless someone else wrote between them.
+  function fold(list) {
+    const out = [], last = new Map();
+    for (const p of list) {
+      const k = last.get(p.id), a = out[k];
+      if (a && !a.del && p.del) { out[k] = p; continue; }
+      if (a && !a.del && p.set && (p.was === undefined || (a.el ? a.el.text : a.set.text === undefined ? p.was : a.set.text) === p.was)) {
+        if (a.el) { const el = { ...a.el }; for (const f in p.set) { if (p.set[f] === null) delete el[f]; else el[f] = p.set[f]; } out[k] = { id: p.id, el }; }
+        else { const was = a.was === undefined ? p.was : a.was; out[k] = { id: p.id, set: { ...a.set, ...p.set }, ...(was === undefined ? {} : { was }) }; }
+        continue;
+      }
+      last.set(p.id, out.length); out.push(p);
+    }
+    return out;
+  }
+
   class Board {
     constructor(els = []) {
       this.els = new Map(els.map(e => [e.id, e]));
-      this.tx = null; this.undoStack = []; this.redoStack = [];
+      this.tx = null; this.undoStack = []; this.redoStack = []; this.run = null;
       this.oncommit = null; this.version = 0; this._sorted = null;
       this.get = id => this.els.get(id);
     }
@@ -80,7 +147,9 @@
           f[k] = now[k] === undefined ? null : clone(now[k]);
           b[k] = before[k] === undefined ? null : before[k];
         }
-        if (any) { redo.push({ id, set: f }); undo.push({ id, set: b }); }
+        // For a text also what it was, so that it can be joined with what others wrote.
+        const both = typeof f.text === 'string' && typeof b.text === 'string';
+        if (any) { redo.push({ id, set: f, ...(both ? { was: b.text } : {}) }); undo.push({ id, set: b, ...(both ? { was: f.text } : {}) }); }
       }
       return { undo, redo };
     }
@@ -92,7 +161,10 @@
       this.tx = null;
       if (!d.redo.length) return false;
       if (!quiet) {
-        this.undoStack.push(d);
+        // `run`: writing in one element, sent in small steps but undone at once.
+        const r = this.run, top = this.undoStack[this.undoStack.length - 1];
+        if (r && r.d && r.d === top) { top.redo = fold([...top.redo, ...d.redo]); top.undo = fold([...d.undo, ...top.undo]); if ([...top.redo, ...top.undo].every(p => p.del)) { this.undoStack.pop(); r.d = null; } }
+        else { this.undoStack.push(d); if (r) r.d = d; }
         if (this.undoStack.length > 300) this.undoStack.shift();
         this.redoStack = [];
       }
@@ -111,9 +183,15 @@
         else if (p.del) this.els.delete(p.id);
         else {
           const before = this.tx && this.tx.get(p.id);
-          for (const t of [this.els.get(p.id), before]) {
+          const now = this.els.get(p.id), old = before && before.text;
+          for (const t of [now, before]) {
             if (!t) continue;
+            const text = t.text;
             for (const k in p.set) { if (p.set[k] === null) delete t[k]; else t[k] = clone(p.set[k]); }
+            if (typeof p.set.text !== 'string' || typeof text !== 'string') continue;
+            if (typeof p.was === 'string') t.text = mergeText(p.was, p.set.text, text);
+            // What is being written here right now stays, on top of what came.
+            else if (t === now && typeof old === 'string') t.text = mergeText(old, text, p.set.text);
           }
         }
       }
@@ -126,8 +204,13 @@
       if (this.tx) this.commit();
       const d = from.pop();
       if (!d) return false;
-      this.apply(d[key]); to.push(d);
-      if (this.oncommit) this.oncommit(d[key]);
+      // Others may have changed the same elements, so the way back is what this step really does now.
+      this.begin(); for (const p of d[key]) this._remember(p.id);
+      const tx = this.tx; this.tx = null; this.apply(d[key]); this.tx = tx;
+      const done = this.diff(); this.tx = null;
+      if (!done.redo.length) return true;
+      to.push(key === 'undo' ? { redo: done.undo, undo: done.redo } : done);
+      if (this.oncommit) this.oncommit(done.redo);
       return true;
     }
   }
@@ -185,7 +268,7 @@
         for (const k of ['tt', 'tb', 'tl', 'tr']) if (str(r[k], 200)) e[k] = str(r[k], 200);
         return e;
       case 'text': texty(); e.color = color(r.color, '#0f1e33'); if (r.wfix === true) e.wfix = true; if (r.word === true) e.word = true; if (ident(r.pid)) e.pid = r.pid; return e;
-      case 'shape': texty(); if (r.fit === true) e.fit = true; e.kind = pick(r.kind, KINDS, 'rect'); e.fill = color(r.fill, 'none'); e.stroke = color(r.stroke, '#0f1e33'); e.sw = num(r.sw, 2, 0, 40); if (pick(r.bs, ['dashed', 'dotted', 'double'])) e.bs = r.bs; return e;
+      case 'shape': texty(); if (r.fit === true) e.fit = true; if (r.by) e.by = str(r.by, 40); e.kind = pick(r.kind, KINDS, 'rect'); e.fill = color(r.fill, 'none'); e.stroke = color(r.stroke, '#0f1e33'); e.sw = num(r.sw, 2, 0, 40); if (pick(r.bs, ['dashed', 'dotted', 'double'])) e.bs = r.bs; return e;
       case 'block': texty(); e.color = color(r.color, '#0f1e33'); if (r.num) e.num = str(r.num, 12); if (ident(r.pid)) e.pid = r.pid; return e;
       case 'node':
         texty(); e.color = color(r.color, '#0f1e33'); e.ord = num(r.ord, 0); e.side = r.side === -1 ? -1 : 1;

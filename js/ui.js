@@ -291,10 +291,10 @@
     }
     if (all('shape')) section('Formă', ...SHAPES.map(([k, n]) => button(k, n, () => { if (live) A.change(() => ({ kind: k })); else pickShape(k); }, every('kind', k))));
     if (all('node')) { const l = live ? list.map(e => AC.mind.isLoose(A.board, e.id)) : [A.options.loose], go = on => (live ? A.cmd.loose(on) : A.toolOption({ loose: on })); section('Aliniere', words('Automată', 'Aliniere automată: ramurile se așază singure', () => go(false), !l.some(Boolean)), words('Liberă', 'Aliniere liberă: ramurile rămân unde le pui', () => go(true), l.every(Boolean))); }
-    if (all('shape', 'note')) colors(all('note') ? 'Chenar' : 'Contur', A.INKS, e => e.stroke, (h, e) => ({ stroke: h, ...(h ? thick(e, 1) : {}) }), all('note') ? [['Auto', 'Chenar în nuanța cardului', null]] : []);
-    else if (!list.some(e => e.type === 'image')) colors('Culoare', A.INKS, e => (inked(e) ? e.stroke : e.color), (h, e) => (inked(e) ? { stroke: h } : { color: h }), !live && type === 'zone' ? [['Auto', 'Fiecare zonă primește altă culoare', null]] : []);
     if (all('note')) colors('Fundal', A.NOTE_COLORS, e => e.fill, h => ({ fill: h }));
     if (all('shape')) colors('Fundal', FILLS, e => e.fill, h => ({ fill: h }));
+    if (all('shape', 'note')) colors(all('note') ? 'Chenar' : 'Contur', A.INKS, e => e.stroke, (h, e) => ({ stroke: h, ...(h ? thick(e, 1) : {}) }), all('note') ? [['Auto', 'Chenar în nuanța cardului', null]] : []);
+    else if (!list.some(e => e.type === 'image')) colors('Culoare', A.INKS, e => (inked(e) ? e.stroke : e.color), (h, e) => (inked(e) ? { stroke: h } : { color: h }), !live && type === 'zone' ? [['Auto', 'Fiecare zonă primește altă culoare', null]] : []);
     if (list.every(e => LINE[e.type])) {
       const l = LINE[list[0].type], lo = Math.max(...list.map(e => LINE[e.type][1])), hi = Math.min(...list.map(e => LINE[e.type][2])), now = width(list[0]), put = (n, e) => ({ [LINE[e.type][0]]: n });
       section('Grosime', ...l[3].filter(n => n >= lo && n <= hi).map((n, i) => { const b = button('minus', n ? `Grosime ${n} px` : 'Fără linie', () => set(e => put(n, e)), list.every(e => width(e) === n)); b.innerHTML = n ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke-width="${[1, 1.6, 2.8, 4.8, 7.5][i]}"/></svg>` : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.500"/><path d="M7.500 16.500l9-9"/></svg>'; return b; }), slider('Grosime, în pixeli', lo, hi, all('arrow', 'sym') ? 0.5 : 1, Math.round(now * 10) / 10, ' px', put));

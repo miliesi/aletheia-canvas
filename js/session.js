@@ -70,7 +70,7 @@
       this.seq = seq; this.mineBack(m);
     }
     mineBack(m) {
-      if (m.k === 'op') this.sync.ack(m.oid);
+      if (m.k === 'op') { const t = this.sync.ack(m.oid); if (this.sync.merged.size) this.on.touched(t); }
       else if (m.k === 'mode' && this.host) { this.sync.mode = m.mode; this.on.change(); }
     }
     message(m, i) {

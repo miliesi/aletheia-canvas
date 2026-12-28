@@ -29,7 +29,7 @@
       on: {
         change: update, title: t => { A.meta.title = t; A.ontitle(t); A.markDirty(); },
         view: r => { if (follow && s.mode === 'lead') glide(r); },
-        touched: ids => { if (s.host) A.relayout(ids); },
+        touched: ids => { if (s.host) A.relayout(ids, s.sync.merged); s.sync.merged.clear(); },
         loaded() { A.meta.title = s.title || 'Sesiune live'; A.ontitle(A.meta.title); if (s.mode === 'lead' && s.rect && follow) glide(s.rect); else if (!me.entered) A.cmd.fitAll(); me.entered = true; },
         has: async id => !!await S.image(id).catch(() => null), picture: id => picture(id).catch(() => null),
         image: async (id, src) => { await S.saveImage(id, src); A.refreshImage(id); },

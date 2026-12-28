@@ -85,6 +85,8 @@
         ['Pornește o sesiune', 'Deschide tabla, apoi meniul ≡ al paletei și „Sesiune live”. Grupa scanează codul QR sau deschide linkul și își scrie prenumele. Nu cere cont.'],
         ['Conduc eu', 'Doar conducătorul modifică tabla, iar ceilalți îi urmăresc ecranul. Cine se uită în altă parte revine cu „Urmărește”.'],
         ['Lucru liber', 'Fiecare adaugă, modifică și șterge unde vrea. „Anulează” privește doar ce ai făcut tu.'],
+        ['Scrieți în același text', 'În „Lucru liber”, ce scrie fiecare apare la ceilalți în timp ce scrie. Mai mulți pot completa deodată aceeași listă, iar rândurile tuturor rămân. Dacă doi schimbă în același timp același cuvânt, rămâne ultima variantă.'],
+        ['Cine a scris', 'Cardurile și formele adăugate în timpul sesiunii poartă prenumele celui care le-a pus: pe card, în colț, iar la forme, dedesubt.'],
         ['Blochează în timpul sesiunii', 'Ce blochează conducătorul nu poate fi schimbat, deblocat sau șters de ceilalți.'],
         ['Arată din nou codul QR', 'Conducătorul apasă pe numărul de participanți, în dreapta jos. Acolo sunt și numele, linkul și încheierea sesiunii.'],
         ['Copia tablei', 'Rămâne pe dispozitivul fiecăruia. La sfârșit o poți păstra sau șterge. Conducătorul poate porni și o sesiune din care nu rămân copii, dar capturile de ecran nu pot fi împiedicate.'],

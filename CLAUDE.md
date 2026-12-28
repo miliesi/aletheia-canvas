@@ -61,8 +61,10 @@ Stabilit prin grilling și confirmat de utilizator.
 - Făcută pe ramura `sesiuni-live`, unită cu `main` în aceeași zi. Releul `aletheia-canvas-relay` este publicat în contul Cloudflare al utilizatorului (cu acordul lui, 2026-12-28). Orice republicare cere din nou acordul. Un push pe GitHub nu schimbă releul.
 - Tabla adevărată este la conducător. Releul dă ordinea mesajelor, iar fiecare dispozitiv ține `base` (confirmat) și `pending` (schimbările proprii). Când conducătorul lipsește, participanții doar privesc sau aleg „Continuă singur”.
 - Drepturile sunt verificate la fiecare dispozitiv în `Sync.remote`, nu doar ascunse în interfață. Conducătorul se dovedește printr-un secret al cărui hash este numele camerei.
+- Prenumele autorului (`by`) apare pe carduri și, cerut după prima probă reală (Mac, iPad, iPhone), sub forme.
 - `A.readonly` (doar privește), `A.guest` (nu poate bloca), `A.meta.temp` (sesiune fără copii, totul în memorie).
 - Pe `localhost` codul QR nu merge pe alte dispozitive; proba cu telefoane se face doar din aplicația publică.
+- Textul pleacă în timpul scrisului (`sendText`, la 400 ms). Modificarea unui text poartă și textul dinainte (`was`), iar `AC.mergeText` o îmbină cu ce au scris alții, la fel pe toate dispozitivele. `board.run` strânge scrisul dintr-o editare într-un singur pas de anulare. O versiune veche a aplicației nu cunoaște `was`: după publicare, toți reîncarcă pagina înainte de sesiune.
 - După orice schimbare în `sync`, `link`, `session` sau `relay/`: `node tests/live-load.mjs`.
 
 ## Reguli de lucru

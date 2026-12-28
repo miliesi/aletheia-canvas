@@ -29,7 +29,7 @@
     constructor({ board, show, host, els = [], mode = 'lead', seen = [] }) {
       this.board = board; this.show = show; this.host = !!host; this.mode = mode;
       this.base = new Map(AC.cleanElements(els).map(e => [e.id, e]));
-      this.pending = []; this.mine = []; this.seen = new Set(seen);
+      this.pending = []; this.mine = []; this.merged = new Set(); this.seen = new Set(seen);
     }
     local(patches) { const op = { oid: AC.uid() + AC.uid(), p: AC.clone(patches) }; this.pending.push(op); return op; }
     // An own change came back in order.
@@ -65,8 +65,11 @@
         if (p.del) { if (map.delete(p.id)) gone.add(p.id); continue; }
         const raw = p.el && typeof p.el === 'object' ? { ...p.el, id: p.id } : cur && p.set && typeof p.set === 'object' ? { ...cur } : null;
         if (!raw || (!cur && map.size >= MAX)) continue;
-        if (!p.el) for (const k of Object.keys(p.set)) { if (k === 'id' || k === 'type' || (k === 'lock' && !trusted)) continue; if (p.set[k] === null) delete raw[k]; else raw[k] = p.set[k]; }
-        else if (!trusted) delete raw.lock;
+        if (p.el) { if (!trusted) delete raw.lock; } else {
+          for (const k of Object.keys(p.set)) { if (k === 'id' || k === 'type' || (k === 'lock' && !trusted)) continue; if (p.set[k] === null) delete raw[k]; else raw[k] = p.set[k]; }
+          // Someone else wrote in the same text meanwhile: both stay.
+          if (typeof p.set.text === 'string' && typeof p.was === 'string' && p.was.length <= 20000 && typeof cur.text === 'string' && cur.text !== p.was) { raw.text = AC.mergeText(p.was, p.set.text.slice(0, 20000), cur.text); this.merged.add(p.id); }
+        }
         const e = AC.cleanElement(raw);
         if (e) { map.set(p.id, e); gone.delete(p.id); }
       }
