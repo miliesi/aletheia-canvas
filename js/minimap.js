@@ -60,7 +60,7 @@
       if (!drag || e.pointerId !== drag.id) return;
       const { p, moved } = drag; drag = null;
       if (moved) return paint();
-      const el = A.phone ? null : pick(A.board, p, 6 / map.k);
+      const el = pick(A.board, p, 6 / map.k);
       if (!el) return A.centerOn(p, true);
       A.closeEditor(); if (A.tool !== 'select') A.setTool('select');
       A.select(e.shiftKey || A.multi ? [...A.sel, el.id] : [el.id]);

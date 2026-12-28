@@ -14,13 +14,13 @@
       { id: 'start', name: 'Primii pași', items: [
         ['1. Pune o idee pe tablă', 'Alege „Card” din bara de unelte, apasă pe tablă și scrie. Apasă în afara cardului când ai terminat.', 'C'],
         ['2. Mută și leagă', 'Trage cardul unde vrei. Când este selectat, trage de unul dintre punctele aurii până la alt element și apare o săgeată.'],
-        ['3. Schimbă înfățișarea', 'Paleta din stânga jos arată culorile, chenarul și fontul elementului selectat.', 'P'],
+        ['3. Schimbă înfățișarea', 'Paleta arată culorile, chenarul și fontul elementului selectat.', 'P'],
         ['4. Nu trebuie să salvezi', 'Tabla se păstrează singură în acest browser, după fiecare schimbare. „Salvează” face o copie ca fișier.'],
         ['Table gata pregătite', 'În „Tablele mele” poți porni de la carduri pentru brainstorming, un text biblic, o hartă mentală sau una conceptuală.'],
       ] },
       { id: 'move', name: 'Deplasare și mărire', items: [
         ['Mută tabla', 'Pe tabletă, trage cu un deget pe un loc gol sau cu două degete oriunde. Pe laptop, folosește rotița sau ține apăsat Spațiu și trage.', 'M'],
-        ['Mărește și micșorează', 'Apropie sau depărtează două degete. Pe laptop, ⌘/Ctrl și rotița, sau butoanele − și + din stânga jos.', M + '+ / −'],
+        ['Mărește și micșorează', 'Apropie sau depărtează două degete. Pe laptop, ⌘/Ctrl și rotița, sau butoanele − și + de lângă paletă.', M + '+ / −'],
         ['Mărime reală', 'Apasă pe procentul dintre − și +.', M + '0'],
         ['Arată toată tabla', 'Butonul cu patru colțuri, de lângă +.', '⇧ 1'],
         ['Harta tablei', 'Butonul cu hartă arată toată tabla în mic. Trage pe ea ca să te deplasezi. Atinge un element ca să-l selectezi și să ajungi la el; cu ⇧ îl adaugi la selecție.'],
@@ -39,7 +39,7 @@
         ['Dublează', 'O copie a elementelor selectate.', M + 'D'], ['Copiază și lipește', 'Merge și de pe o tablă pe alta. Textul copiat din altă parte devine text pe tablă.', M + 'C / V'],
         ['Șterge', 'Șterge ce este selectat. Poți reveni oricând cu „Anulează”.', 'Delete'],
         ['Mută cu săgețile', 'Câte puțin; cu ⇧ faci pași mai mari.', '← ↑ ↓ →'],
-        ['Anulează', 'Săgeata spre stânga, din stânga jos.', M + 'Z'], ['Refă', 'Săgeata spre dreapta.', '⇧ ' + M + 'Z'],
+        ['Anulează', 'Săgeata spre stânga, de lângă paletă.', M + 'Z'], ['Refă', 'Săgeata spre dreapta.', '⇧ ' + M + 'Z'],
       ] },
       { id: 'write', name: 'Scris și stil', items: [
         ['Scrie într-un element', 'Dublu clic pe el, sau atinge-l de două ori. Dublu clic pe un loc gol adaugă text.', 'Spațiu'],
@@ -82,9 +82,14 @@
         ['Fără internet', 'După prima deschidere, aplicația pornește și fără internet.'],
       ] },
       { id: 'phone', name: 'Pe telefon', items: [
-        ['Vezi tabla', 'Telefonul este pentru vizualizare. Trage cu un deget ca să te deplasezi și cu două ca să mărești.'],
-        ['Adaugă un card', 'Butonul de jos. Scrie textul, alege culoarea și, dacă vrei, prenumele tău.'],
-        ['Deschide o tablă primită', 'Apasă pe paleta din stânga jos, apoi „Deschide fișier”.'],
+        ['Uneltele', 'Sunt jos, pe un rând. Trage rândul spre stânga ca să le vezi pe toate.'],
+        ['Mută tabla', 'Trage cu un deget. Cu două degete mărești sau micșorezi.'],
+        ['Selectează și mută', 'Atinge un element ca să-l selectezi, apoi trage-l. Dacă nu este selectat, trasul mută tabla, nu elementul.'],
+        ['Scrie', 'Atinge elementul de două ori, sau selectează-l și apasă „Scrie”. „Gata” închide tastatura.'],
+        ['Acțiuni și stil', 'Când selectezi ceva, deasupra uneltelor apar stilul (paleta mică), ștergerea, dublarea, gruparea și celelalte.'],
+        ['Hartă mentală', 'În timp ce scrii într-o ramură, „+ Ramură” și „+ Alături” adaugă altele.'],
+        ['Meniul', 'Paleta din stânga sus: numele tablei, salvarea și tablele tale.'],
+        ['Mai mult loc', 'Pentru texte biblice lungi și diagrame este mai comod pe tabletă sau pe laptop.'],
       ] },
       { id: 'fix', name: 'Când ceva nu merge', items: [
         ['Nu mai văd nimic pe tablă', 'Probabil ai ajuns departe de elemente. Apasă „Arată toată tabla”.', '⇧ 1'],

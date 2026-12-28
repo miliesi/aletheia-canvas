@@ -102,12 +102,35 @@
   const KIT = 164, safe = n => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(n)) || 0;
   // Where the tools may lie. On the left they stop above the easel.
   function room() { const gap = 12, top = gap + safe('--safe-t'), W = innerWidth, H = innerHeight, under = gap + safe('--safe-b') + (dock.edge === 'left' || dock.edge === 'right' ? 64 : 0); return { top, gap, W, H, roomW: W - 2 * gap, roomH: H - top - under }; }
+  // On a phone everything about the tools is at the bottom, in reach of the thumb: the tools, the symbols and the
+  // actions for the selection, one above the other. While writing, only the actions stay, above the keyboard.
+  const quick = $('quick');
+  let sheet = false;
+  function keyboard() { const v = window.visualViewport; const k = v ? Math.round(innerHeight - v.height - v.offsetTop) : 0; return A.editing && k > 80 ? k : 0; }
+  function placePhone() {
+    const kit = $('easel-box'), W = innerWidth, H = innerHeight, low = H < 430, kb = keyboard(), v = window.visualViewport;
+    document.body.dataset.dock = 'bottom'; bar.classList.remove('folded', 'compact', 'snug', 'two'); bar.classList.add('flat'); palette.classList.add('flat');
+    for (const n of [bar, palette, kit, mapBox]) n.style.cssText = '';
+    for (const k of ['--drop', '--lift-l', '--lift-r']) document.body.style.removeProperty(k);
+    more.setAttribute('aria-expanded', paletteOpen); palette.hidden = !paletteOpen; quick.hidden = !quick.childElementCount || (!kit.hidden && !A.editing);
+    let y = 8 + (kb || safe('--safe-b'));
+    for (const n of kb ? [quick] : [bar, palette, quick]) if (!n.hidden) { n.style.bottom = y + 'px'; y += n.offsetHeight + 6; }
+    const top = document.querySelector('.corner').getBoundingClientRect().bottom + 8;
+    if (!kit.hidden) {
+      if (low) { kit.style.top = kit.style.bottom = '8px'; kit.style.maxHeight = 'none'; }
+      else { kit.style.bottom = y + 'px'; kit.style.maxHeight = Math.round(Math.min(H * 0.46, H - y - top)) + 'px'; y += kit.offsetHeight + 6; }
+    }
+    A.toolInsets = { l: 14, t: (kb ? Math.max(8, v.offsetTop + 8) : top + 4), r: !kit.hidden && low ? kit.offsetWidth + 18 : 14, b: Math.min(y + 8, H - top - 90) };
+  }
+  // The keyboard comes up a moment after the text field opens, and tells only through the visible part of the page.
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (A.phone) { placeTools(); if (keyboard()) A.closeUp(); } });
   function placeTools() {
     const flat = dock.edge === 'top' || dock.edge === 'bottom', b = document.body;
     b.dataset.dock = dock.edge; bar.classList.toggle('flat', flat); bar.classList.toggle('folded', !dock.open); bar.classList.remove('compact', 'snug', 'two');
     fold.setAttribute('aria-expanded', dock.open); fold.title = dock.open ? 'Închide uneltele' : 'Deschide uneltele'; fold.setAttribute('aria-label', fold.title);
     const kit = $('easel-box');
-    if (A.phone) { kit.style.cssText = mapBox.style.cssText = ''; return; }
+    if (A.phone) return placePhone();
+    quick.hidden = true; quick.style.bottom = '';
     const { top, gap, W, H, roomW, roomH } = room();
     // Measured from the corner, because a bar near the right edge would wrap too early.
     bar.style.left = gap + 'px'; bar.style.top = top + 'px'; if (paletteOpen) palette.style.left = gap + 'px';
@@ -321,10 +344,12 @@
     }
     return out;
   }
-  function showStyle(open) { styleOpen = open; if (!open) menuOpen = false; try { localStorage.setItem('style', open ? '1' : '0'); } catch {} panel(); }
+  function showStyle(open) { if (A.phone) { sheet = open; menuOpen = false; panel(); if (open) A.showSel(); return; } styleOpen = open; if (!open) menuOpen = false; try { localStorage.setItem('style', open ? '1' : '0'); } catch {} panel(); }
   // With something to style, the easel opens the styles; otherwise the menu.
   function toggleEasel() {
-    if (easelBox.hidden) { const els = A.chosen(); menuOpen = !styled(els) && !actions(els).length; if (A.phone) panel(); else showStyle(true); }
+    // On a phone it is always the menu; the styles have a button of their own, by the selection.
+    if (A.phone) { sheet = false; menu(!menuOpen); return; }
+    if (easelBox.hidden) { const els = A.chosen(); menuOpen = !styled(els) && !actions(els).length; showStyle(true); }
     else if ($('style').hidden) menu(false); else showStyle(false);
   }
   easel.onclick = e => { toggleEasel(); if (!e.detail && !$('menu').hidden) $('menu').firstChild.focus(); };
@@ -339,15 +364,16 @@
   // What the styles are for: the type of the selection or the tool. Null when there is nothing to style.
   function styled(els) {
     const free = els.filter(e => !e.lock), type = free.length ? (free.every(e => e.type === free[0].type) ? free[0].type : 'mix') : els.length ? null : A.tool;
-    return !A.phone && !A.multi && type && (free.length || A.style[TOOL_TYPE[type] || type] || A.style[type]) ? type : null;
+    return !A.multi && type && (free.length || A.style[TOOL_TYPE[type] || type] || A.style[type]) ? type : null;
   }
   function stylePanel(els) {
-    const box = $('style'), free = els.filter(e => !e.lock), type = styled(els), was = easelBox.hidden, acts = actions(els), show = styleOpen && (type || acts.length), kids = [];
+    const box = $('style'), free = els.filter(e => !e.lock), type = styled(els), was = easelBox.hidden, acts = actions(els), ready = A.phone ? type : type || acts.length, show = (A.phone ? sheet && !menuOpen : styleOpen) && ready, kids = [];
+    if (!ready && !menuOpen) sheet = false;
     if (show) {
       const name = !free.length && els.length ? (els.length > 1 ? 'Elemente blocate' : 'Element blocat') : A.multi && !free.length ? 'Alegere' : free.length > 1 ? `${free.length} elemente` : type === 'arrow' && free.length && free[0].heads === 'none' ? 'Linie' : NAMES[type];
       const close = button('close', 'Închide paleta (P)', () => showStyle(false)), head = el('div', { className: 'style-head' }); head.innerHTML = svg('style'); head.append(el('h3', { textContent: name }), close);
       kids.push(head);
-      if (acts.length) { const kit = el('div', { className: 'kit' }, ...acts.filter(b => b.textContent), el('i', { className: 'turn' }), ...acts.filter(b => !b.textContent)); kit.setAttribute('role', 'group'); kit.setAttribute('aria-label', 'Acțiuni'); kids.push(el('section', {}, el('h4', { textContent: 'Acțiuni' }), kit)); }
+      if (acts.length && !A.phone) { const kit = el('div', { className: 'kit' }, ...acts.filter(b => b.textContent), el('i', { className: 'turn' }), ...acts.filter(b => !b.textContent)); kit.setAttribute('role', 'group'); kit.setAttribute('aria-label', 'Acțiuni'); kids.push(el('section', {}, el('h4', { textContent: 'Acțiuni' }), kit)); }
       if (type) kids.push(...styleSections(free, A.tool));
       // A long list starts from the top again only when something else is being styled.
       const key = els.map(e => e.id).join() || type || 'multi'; refill(box, kids); if (box.dataset.for !== key) { box.dataset.for = key; $('easel-scroll').scrollTop = 0; }
@@ -363,7 +389,6 @@
   // ---------- actions for the selection ----------
   function actions(els) {
     const out = [];
-    if (A.phone) return out;
     const all = (...t) => els.length > 0 && els.every(e => t.includes(e.type));
     const multi = words(A.multi ? 'Gata' : 'Alege mai multe', A.multi ? 'Termină alegerea mai multor elemente' : 'Alege mai multe elemente, prin atingere sau clic', A.cmd.multi, !!A.multi);
     if (!els.length) { if (A.multi) out.push(multi); }
@@ -389,12 +414,26 @@
     }
     return out;
   }
+  // The bar of a phone for what is selected or being written. Its buttons do what the keys do elsewhere.
+  function quickBar(els) {
+    if (!A.phone) return [];
+    const n = A.editing && A.board.get(A.editing), done = words('Gata', 'Termină de scris', () => A.closeEditor()); done.classList.add('done');
+    if (n) return [...(n.type === 'node' ? [words('+ Ramură', 'Adaugă ramură', A.cmd.addChild), ...(n.parent ? [words('+ Alături', 'Adaugă o ramură alături', A.cmd.addSibling)] : [])] : n.type === 'note' ? [words('+ Card', 'Adaugă un card alături', A.cmd.noteBeside)] : []), done];
+    const e = A.one(), out = actions(els), type = styled(els);
+    if (e && !e.lock && ['note', 'text', 'shape', 'block', 'node'].includes(e.type)) out.unshift(words('Scrie', 'Scrie în element', A.cmd.edit));
+    if (type && (els.length || type !== 'zone')) out.unshift(button('style', 'Stil: ' + (els.length > 1 ? 'elementele alese' : NAMES[type].toLowerCase()), () => showStyle(true)));
+    // Deleting is common, so it does not wait at the far end of the row.
+    const bin = out.findIndex(b => b.getAttribute('aria-label').startsWith('Șterge')); if (bin > 0) out.splice(Math.min(2, bin), 0, ...out.splice(bin, 1));
+    return out;
+  }
   function panel() {
-    const els = A.chosen();
+    const els = A.chosen(); quick.replaceChildren(...quickBar(els)); quick.dataset.for === els.map(e => e.id).join() || (quick.scrollLeft = 0); quick.dataset.for = els.map(e => e.id).join();
     stylePanel(els); hideTip(); placeTools();
     $('undo').disabled = !A.board.undoStack.length; $('redo').disabled = !A.board.redoStack.length;
     const n = A.editing && A.board.get(A.editing), lone = !n && A.one(), hint = lone && lone.type === 'zone' && !A.phone && !A.multi ? 'Trage de numele zonei ca să o muți cu tot ce e în ea. Dublu clic pe nume îl schimbă.' : A.multi ? 'Atinge elementele pe care le vrei sau trage un chenar peste ele, apoi apasă Grupează.' : lone && lone.type === 'node' && !A.phone ? 'Tab: ramură nouă. Enter: alături. Săgeți: mergi la altă ramură. Spațiu: scrie. ⇧ C: comentariu.' : n ? { node: 'Tab: ramură nouă. Enter: ramură alături. Esc: gata.', block: '⌘/Ctrl Enter împarte blocul la cursor. Tab îl mută spre dreapta.', note: 'Tab: card nou alături. Esc: gata.' }[n.type] : HINTS[A.tool];
-    $('hint').hidden = !hint; $('hint').textContent = hint || '';
+    // A phone has no keys to speak of, so sentences about them are left out.
+    const said = !A.phone ? hint : !lone && !n && hint ? (hint.match(/[^.]+\./g) || []).filter(t => !/⇧|Tab|Spațiu|rotița/.test(t)).join('').trim() : '';
+    $('hint').hidden = !said; $('hint').textContent = said || '';
   }
   A.onchange = panel;
   let lastTool = null;
@@ -424,9 +463,9 @@
   $('title').addEventListener('focus', () => A.closeEditor());
   function menu(open) { if (menuOpen !== open) { menuOpen = open; panel(); } }
   for (const [t, fn, wide] of [
-    ['Tablele mele', () => $('boards-btn').click()], ['Salvează tabla ca fișier', () => saveFile([A.record()], A.meta.title)], ['Deschide fișier', () => $('file-input').click()], ['Descarcă tabla (PNG)', () => exportPng()],
+    ['Tablele mele', () => $('boards-btn').click()], ['Deschide fișier', () => $('file-input').click()], ['Descarcă tabla (PNG)', () => exportPng()],
     ['Descarcă selecția (PNG)', () => exportPng(true), true], ['Ajutor și taste', () => A.onhelp()],
-  ]) { const b = el('button', { type: 'button', textContent: t, onclick: () => { menu(false); fn(); } }); b.setAttribute('role', 'menuitem'); if (wide) { b.className = 'wide-only'; b.id = 'png-sel'; } else if (t === 'Salvează tabla ca fișier') b.className = 'phone-only'; $('menu').append(b); }
+  ]) { const b = el('button', { type: 'button', textContent: t, onclick: () => { menu(false); fn(); } }); b.setAttribute('role', 'menuitem'); if (wide) b.id = 'png-sel'; $('menu').append(b); }
   const places = el('div', { className: 'places wide-only' }, el('span', { textContent: 'Unelte' }));
   for (const [edge, [icon, name]] of Object.entries(EDGES)) { const b = button(icon, 'Uneltele: ' + name.toLowerCase(), () => { setDock({ edge, at: edge === 'left' || edge === 'right' ? 0 : 0.5, open: true }); menu(false); }); b.setAttribute('role', 'menuitem'); places.append(b); }
   $('menu').append(places);
@@ -505,7 +544,7 @@
   const ICON = { blank: 'blank', brainstorm: 'note', passage: 'passage', mind: 'node', concept: 'arrow' };
   for (const t of AC.templates) {
     const b = el('button', { type: 'button', className: 'card' }); b.innerHTML = svg(ICON[t.id]); b.append(el('strong', { textContent: t.name }), el('small', { textContent: t.about }));
-    b.onclick = async () => { await A.newBoard(t, t.id === 'blank' ? 'Tablă nouă' : t.name); $('boards-dlg').close(); if (t.then === 'passage' && !A.phone) passageDialog(); };
+    b.onclick = async () => { await A.newBoard(t, t.id === 'blank' ? 'Tablă nouă' : t.name); $('boards-dlg').close(); if (t.then === 'passage') passageDialog(); };
     $('templates').append(b);
   }
   const when = t => new Date(t).toLocaleString('ro-RO', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -533,22 +572,12 @@
   A.ongone = async () => { await openLatest(); toast('Tabla a fost ștearsă în altă filă.'); };
   $('boards-btn').onclick = async () => { A.closeEditor(); await A.flush(); await listBoards(); $('boards-dlg').showModal(); };
 
-  // ---------- passage, phone note, help ----------
+  // ---------- passage, help ----------
   const mode = () => document.querySelector('[name=split]:checked').value;
   function count() { const parts = $('passage-text').value.trim() ? AC.passage.split($('passage-text').value, mode()) : [], w = mode() === 'words', n = w ? parts.reduce((s, p) => s + p.text.split(/\s+/).length, 0) : parts.length; $('passage-count').textContent = n ? (n === 1 ? (w ? 'Va fi un singur cuvânt.' : 'Va fi un singur bloc.') : `Vor fi ${n}${n % 100 > 19 || n % 100 === 0 ? ' de' : ''} ${w ? 'cuvinte care se mută separat' : 'blocuri'}.`) : ''; $('passage-add').disabled = !n; }
   function passageDialog() { A.setTool('select'); $('passage-text').value = ''; $('passage-ref').value = ''; count(); $('passage-dlg').showModal(); }
   $('passage-text').addEventListener('input', count); document.querySelectorAll('[name=split]').forEach(r => r.addEventListener('change', count));
   $('passage-dlg').querySelector('form').addEventListener('submit', () => { const parts = AC.passage.split($('passage-text').value, mode()); if (!parts.length) return; if (mode() === 'words') { showPalette(true); A.addWords($('passage-ref').value.trim(), parts); } else A.addPassage($('passage-ref').value.trim(), parts); });
-
-  let noteColor = A.NOTE_COLORS[0][0];
-  function noteColors() { $('note-colors').replaceChildren(...A.NOTE_COLORS.map(([h, n]) => { const b = swatch(h, n, h === noteColor, () => { noteColor = h; noteColors(); }); b.removeAttribute('aria-pressed'); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', h === noteColor); return b; })); }
-  $('phone-note').onclick = () => { $('note-text').value = ''; try { $('note-by').value = localStorage.getItem('name') || ''; } catch {} noteColors(); $('note-dlg').showModal(); $('note-text').focus(); };
-  $('note-dlg').querySelector('form').addEventListener('submit', e => {
-    const t = $('note-text').value.trim(), by = $('note-by').value.trim();
-    if (!t) { e.preventDefault(); $('note-text').focus(); return; }
-    try { localStorage.setItem('name', by); } catch {}
-    A.addNote(t, noteColor, by);
-  });
 
   const TOPICS = AC.help.topics(TOOLS); let topic = 'start';
   const entry = ([t, d, k]) => el('div', { className: 'help-item' }, el('dt', {}, t, ...(k ? [el('kbd', { textContent: k })] : [])), el('dd', { textContent: d }));
@@ -561,7 +590,7 @@
   }
   for (const t of TOPICS) { const b = el('button', { type: 'button', textContent: t.name, onclick: () => { topic = t.id; $('help-search').value = ''; showHelp(); } }); b.dataset.topic = t.id; $('help-topics').append(b); }
   $('help-search').addEventListener('input', showHelp);
-  A.onhelp = () => { A.closeEditor(); $('help-search').value = ''; if (A.phone) topic = 'phone'; showHelp(); $('help-dlg').showModal(); $('help-topics').querySelector('[aria-current=true]').focus(); };
+  A.onhelp = () => { A.closeEditor(); $('help-search').value = ''; showHelp(); $('help-dlg').showModal(); $('help-topics').querySelector('[aria-current=true]').focus(); };
   $('help-btn').onclick = () => A.onhelp();
 
   // ---------- start ----------

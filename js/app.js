@@ -48,7 +48,7 @@
   }
   // Bars that cover the canvas, so that "fit" centers on the free area.
   A.toolInsets = { l: 100, t: 80, r: 40, b: 90 };
-  const insets = () => (A.phone ? { l: 16, t: 24, r: 16, b: 90 } : A.toolInsets);
+  const insets = () => A.toolInsets;
   function fit(ids, maxZoom = 1.25) {
     const b = R.sceneBox(A.board, ids && [...ids].map(A.board.get).filter(Boolean)), i = insets();
     const w = Math.max(50, W - i.l - i.r), h = Math.max(50, H - i.t - i.b);
@@ -125,7 +125,7 @@
   function strokePoly(pts) { ctx.beginPath(); pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p.x, p.y)); ctx.closePath(); ctx.stroke(); }
   const one = () => (A.sel.size === 1 ? A.board.get([...A.sel][0]) : null);
   function handles(el) {
-    if (!el || el.lock || A.phone) return [];
+    if (!el || el.lock) return [];
     const out = [];
     if (el.type === 'arrow') {
       const g = G.arrowGeom(el, A.board.get);
@@ -189,7 +189,6 @@
   }
   function select(ids) { A.sel = withGroups([...ids].filter(id => A.board.get(id))); draw(); A.onchange(); }
   function setTool(t) {
-    if (A.phone) t = 'select';
     closeEditor(); A.tool = t; A.multi = false; target = null;
     if (t !== 'select') A.sel = new Set();
     canvas.dataset.tool = t; draw(); A.ontool(t); A.onchange();
@@ -239,7 +238,7 @@
     const p = world(s.x, s.y);
     drag = { id: e.pointerId, s, p, touch, view: { ...A.view }, moved: false, shift: e.shiftKey, wasEditing };
     if (space) spaceAt = 0;
-    if (A.phone || e.button === 1 || e.button === 2 || space || A.tool === 'hand' || (touch && stylus && ['pen', 'eraser'].includes(A.tool))) { drag.type = 'pan'; canvas.classList.add('panning'); return; }
+    if (e.button === 1 || e.button === 2 || space || A.tool === 'hand' || (touch && stylus && ['pen', 'eraser'].includes(A.tool))) { drag.type = 'pan'; canvas.classList.add('panning'); return; }
     startTool(e, s, p, touch);
     draw();
   });
@@ -262,7 +261,10 @@
     }
     const grab = touch ? 20 : 11;
     let h = null, hd = grab;
-    for (const k of handles(one())) { const d = Math.hypot(k.x - s.x, k.y - s.y); if (d <= hd) { hd = d; h = k; } }
+    // On a small screen the handles of a little element cover it whole; a finger inside it moves it.
+    const small = A.phone && touch && one(), box = small && small.type !== 'arrow' && G.bounds(small, A.board.get);
+    const inside = box && Math.min(box.w, box.h) * A.view.z < 72 && G.contains(small, p);
+    if (!inside) for (const k of handles(one())) { const d = Math.hypot(k.x - s.x, k.y - s.y); if (d <= hd) { hd = d; h = k; } }
     if (h) {
       const el = one();
       if (h.k === 'connector') { const c = G.connector(el, h.side); startArrow({ id: el.id, side: h.side, x: c.x, y: c.y }); return; }
@@ -281,6 +283,9 @@
         const ids = withGroups([el.id]);
         select(has ? [...A.sel].filter(i => !ids.has(i)) : [...A.sel, ...ids]);
         drag.type = has ? 'none' : 'move';
+      } else if (A.phone && touch && !has) {
+        // On a phone the board is mostly covered with elements: the first tap selects, only then a drag moves.
+        drag.type = 'pan'; drag.pick = el.id;
       } else { if (!has) select([el.id]); drag.type = 'move'; drag.clicked = has ? el.id : null; }
       return;
     }
@@ -464,6 +469,7 @@
     canvas.classList.remove('panning');
     if (e.type === 'pointercancel') { abortDrag(); return; }
     let edit = null, back = false;
+    if (d.pick && !d.moved) select([d.pick]);
     switch (d.type) {
       case 'move': if (d.moved && d.start) dropBranches(); else if (d.drop) A.sel = new Set([...A.sel].filter(i => !d.drop.has(i))); break;
       case 'end': {
@@ -496,7 +502,7 @@
     draw(); A.onchange();
     if (edit) { openEditor(edit, true); return; }
     // Double click or double tap, the same for mouse, pen and fingers.
-    if (!d.moved && ['move', 'marquee', 'pan', 'none'].includes(d.type) && A.tool === 'select' && !A.phone && !A.multi) {
+    if (!d.moved && ['move', 'marquee', 'pan', 'none'].includes(d.type) && A.tool === 'select' && !A.multi) {
       const now = performance.now();
       if (lastTap && now - lastTap.t < 380 && Math.hypot(s.x - lastTap.x, s.y - lastTap.y) < 20) {
         lastTap = null;
@@ -536,12 +542,6 @@
     }
     return c;
   }
-  function addNote(text, fill, by) {
-    const p = freeSpot(185, 185);
-    const el = A.board.add({ type: 'note', x: p.x - 92, y: p.y - 92, w: 185, h: 185, text, fill, ...(by ? { by } : {}) });
-    A.board.edit(el.id, R.fitText(el, A.board));
-    A.board.commit(); fitIfHidden(el.id); draw(); A.onchange();
-  }
   function fitIfHidden(id) {
     const b = G.bounds(A.board.get(id), A.board.get), a = screen(b), i = insets(), z = A.view.z;
     const dx = Math.min(0, a.x - i.l) + Math.max(0, a.x + b.w * z - W + i.r), dy = Math.min(0, a.y - i.t) + Math.max(0, a.y + b.h * z - H + i.b);
@@ -573,15 +573,21 @@
   function openEditor(id, isNew) {
     if (A.editing) closeEditor();
     const el = A.board.get(id);
-    if (!el || !EDIT.has(el.type) || A.phone) return;
+    if (!el || !EDIT.has(el.type)) return;
     A.editing = id; editNew = !!isNew; A.sel = new Set([id]); A.board.begin();
     area = document.createElement('textarea');
     area.value = el.text || ''; area.spellcheck = false; area.setAttribute('aria-label', 'Textul elementului');
     area.addEventListener('input', onInput); area.addEventListener('keydown', onEditKey);
     // The style palette may have opened over the element: bring it out if there is room.
     if (!isNew) { const i = insets(), b = G.bounds(el, A.board.get); if (b.w * A.view.z < W - i.l - i.r && b.h * A.view.z < H - i.t - i.b) fitIfHidden(id); }
+    if (A.phone) closeUp(el);
     layer.append(area); placeEditor(); area.focus({ preventScroll: true }); area.select();
     draw(); A.onchange();
+  }
+  // On a phone the text being written must be large enough to read and stay above the keyboard.
+  function closeUp(el) {
+    const t = editBox(el), i = insets(), w = W - i.l - i.r, h = Math.max(60, H - i.t - i.b), z = Math.min(6, Math.max(A.view.z, Math.min(16 / t.fs, w / Math.max(60, t.w))));
+    A.view = { z, x: t.cx - (i.l + w / 2) / z, y: t.cy - (i.t + h / 2) / z }; viewChanged();
   }
   function placeEditor() {
     const el = A.board.get(A.editing);
@@ -847,7 +853,9 @@
     raise(dir) { closeEditor(); AC.step(A.board, new Set(free().map(e => e.id)), dir); A.board.commit(); draw(); A.onchange(); },
     nudge(dx, dy) { closeEditor(); drag = {}; moveBy(dx, dy); dropNudge(); },
     indent(dir) { closeEditor(); indent(A.sel, dir); A.board.commit(); draw(); },
-    addChild() { const n = one(); if (n && n.type === 'node') { closeEditor(); addChild(n.id); } },
+    addChild() { const n = one(); if (n && n.type === 'node') { closeEditor(); if (A.board.get(n.id)) addChild(n.id); } },
+    addSibling() { const n = one(); if (n && n.type === 'node') { closeEditor(); if (A.board.get(n.id)) addSibling(n.id); } },
+    noteBeside() { const n = one(); if (n && n.type === 'note') { closeEditor(); noteBeside(n.id); } },
     loose(on) { closeEditor(); for (const e of chosen()) if (e.type === 'node') M.setLoose(A.board, e.id, on, R.nodeSize); A.board.commit(); draw(); A.onchange(); },
     comment() { const n = one(); if (n && n.type !== 'arrow' && n.type !== 'pen' && n.type !== 'zone') { closeEditor(); addComment(n.id); } },
     explode, turn,
@@ -869,7 +877,7 @@
   // ---------- keyboard and clipboard ----------
   const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || !!document.querySelector('dialog[open]');
   document.addEventListener('keydown', e => {
-    if (typing(e) || A.phone) return;
+    if (typing(e)) return;
     const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase(), stop = () => e.preventDefault();
     if (mod) {
       if (k === 'z') { stop(); e.shiftKey ? cmd.redo() : cmd.undo(); }
@@ -912,14 +920,14 @@
   document.addEventListener('keyup', e => {
     if (e.key !== ' ') return;
     const tap = space && spaceAt && performance.now() - spaceAt < 260; space = false; canvas.classList.remove('hand');
-    if (tap && !typing(e) && !A.phone && !drag) cmd.edit();
+    if (tap && !typing(e) && !drag) cmd.edit();
     spaceAt = 0;
   });
   window.addEventListener('blur', () => { space = false; canvas.classList.remove('hand'); });
 
   const CLIP = 'aletheia-clip';
   function onCopy(e) {
-    if (typing(e) || !A.sel.size || A.phone) return;
+    if (typing(e) || !A.sel.size) return;
     e.preventDefault();
     const els = snapshot(), text = els.map(x => x.text).filter(Boolean).join('\n\n') || `[Aletheia Canvas: ${els.length}]`;
     e.clipboardData.setData('text/plain', text);
@@ -928,7 +936,7 @@
   }
   document.addEventListener('copy', onCopy); document.addEventListener('cut', onCopy);
   document.addEventListener('paste', e => {
-    if (typing(e) || A.phone) return;
+    if (typing(e)) return;
     e.preventDefault();
     const files = [...e.clipboardData.files].filter(f => f.type.startsWith('image/')), text = e.clipboardData.getData('text/plain').replace(/\r\n/g, '\n');
     const p = cursor ? world(cursor.x, cursor.y) : world(W / 2, H / 2);
@@ -951,7 +959,7 @@
   document.addEventListener('drop', e => {
     e.preventDefault();
     const s = at(e), files = [...(e.dataTransfer?.files || [])];
-    files.forEach((f, i) => { if (f.type.startsWith('image/')) { if (!A.phone) addImage(f, world(s.x + i * 30, s.y + i * 30)); } else if (/json/.test(f.type) || /\.json$/i.test(f.name)) A.onfile && A.onfile(f); });
+    files.forEach((f, i) => { if (f.type.startsWith('image/')) addImage(f, world(s.x + i * 30, s.y + i * 30)); else if (/json/.test(f.type) || /\.json$/i.test(f.name)) A.onfile && A.onfile(f); });
   });
 
   // ---------- saving and tabs ----------
@@ -1009,7 +1017,7 @@
   Object.assign(A, {
     // Brings a point of the board to the middle of the screen, or of the part that no bar covers.
     centerOn(p, free) { const z = A.view.z, i = free ? insets() : { l: 0, r: 0, t: 0, b: 0 }; A.view = { z, x: p.x - (i.l + W - i.r) / 2 / z, y: p.y - (i.t + H - i.b) / 2 / z }; viewChanged(); },
-    reveal: id => fitIfHidden(id), draw, fit, select, setTool, change, chosen, one, addImage, addNote, addPassage, addWords, withZones, openBoard, newBoard, rename, flush, record, closeEditor, imagesReady, image, world, screen, toolOption(o) { Object.assign(A.options, o); A.onchange(); draw(); },
+    reveal: id => fitIfHidden(id), showSel() { const l = chosen(); if (!l.length) return; const b = R.sceneBox(A.board, l), i = insets(), z = A.view.z; if (b.w * z > W - i.l - i.r || b.h * z > H - i.t - i.b) fit(A.sel, z); else if (b.x < A.view.x + i.l / z || b.y < A.view.y + i.t / z || b.x + b.w > A.view.x + (W - i.r) / z || b.y + b.h > A.view.y + (H - i.b) / z) A.centerOn({ x: b.x + b.w / 2, y: b.y + b.h / 2 }, true); }, closeUp() { const el = A.editing && A.board.get(A.editing); if (el) closeUp(el); }, draw, fit, select, setTool, change, chosen, one, addImage, addPassage, addWords, withZones, openBoard, newBoard, rename, flush, record, closeEditor, imagesReady, image, world, screen, toolOption(o) { Object.assign(A.options, o); A.onchange(); draw(); },
     announce: m => channel && channel.postMessage(m), forget() { dirty = false; clearTimeout(timer); },
   });
 })(globalThis.AC = globalThis.AC || {});

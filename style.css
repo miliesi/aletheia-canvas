@@ -108,11 +108,10 @@ button:disabled { opacity: .38; cursor: default; }
 #hint { position: fixed; left: 50%; transform: translateX(-50%); top: calc(14px + var(--drop, 0px) + var(--safe-t)); margin: 0; padding: 7px 14px; border-radius: 10px; background: #fffdf8; border: 1px solid var(--line); font-size: 12px; pointer-events: none; max-width: calc(100vw - 220px); text-align: center; }
 #zoom-value { min-width: 42px; padding: 0 2px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .zoom .icon { min-width: 29px; } .zoom svg { width: 17px; height: 17px; }
-#phone-note { display: none; position: fixed; left: 196px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); min-height: 54px; font-size: 15px; box-shadow: var(--shadow); border-radius: 14px; }
 
 dialog { border: 0; border-radius: 18px; padding: 22px 24px; width: min(880px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); background: #fffdf8; color: var(--navy); box-shadow: 0 20px 70px rgba(15, 30, 51, .4); overflow: auto; }
 dialog::backdrop { background: rgba(15, 30, 51, .5); }
-#passage-dlg, #note-dlg { width: min(620px, calc(100vw - 32px)); }
+#passage-dlg { width: min(620px, calc(100vw - 32px)); }
 #ask-dlg { width: min(460px, calc(100vw - 32px)); }
 .dlg-head { display: flex; justify-content: space-between; align-items: center; }
 h2 { font: 700 18px/1.25 Montserrat, sans-serif; margin: 0; }
@@ -127,7 +126,7 @@ label.radio { display: inline-flex; align-items: center; gap: 8px; margin: 6px 2
 label.radio input { width: 20px; height: 20px; accent-color: var(--navy); margin: 0; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; } .row.end { justify-content: flex-end; }
 .note { color: var(--soft); font-size: 12px; margin: 14px 0 0; }
-.swatches { display: flex; flex-wrap: wrap; gap: 6px; } .swatches .swatch { width: 44px; } .swatches b { width: 32px; height: 32px; border-color: #0004; }
+
 .templates { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 10px; }
 .card { display: flex; flex-direction: column; align-items: flex-start; text-align: left; border: 1.5px solid var(--line); background: #fff; border-radius: 12px; padding: 12px; }
 .card svg { width: 32px; height: 32px; color: #a87a1d; margin-bottom: 8px; }
@@ -175,9 +174,27 @@ label.radio input { width: 20px; height: 20px; accent-color: var(--navy); margin
   .style .kit > .swatch { width: 25px; min-width: 25px !important; min-height: 28px; } .style .swatch b, .style .own { width: 23px !important; height: 23px; min-width: 23px !important; min-height: 23px !important; }
   .style .slide input { height: 30px; } .style #title, .style .kit input[type=text] { height: 32px; }
 }
-.phone-only { display: none !important; }
+.quick { display: none; }
+/* A phone: the board on top, the tools at the bottom in rows that slide sideways. */
 @media (max-width: 600px), (max-height: 430px) and (pointer: coarse) {
-  .tools, .palette, #tip, .easel small, .wide-only, #hint, #zoom-in, #zoom-out, #zoom-value { display: none !important; }
-  .phone-only { display: block !important; } #minimap { left: auto; right: 12px; bottom: calc(78px + var(--safe-b)); } #minimap canvas { width: 164px; height: 150px; } #phone-note { display: block; } .corner { bottom: calc(16px + var(--safe-b)); }
-  .corner .bar .icon { min-width: 46px; } .corner .bar svg { width: 21px; height: 21px; } dialog { padding: 18px 16px; } .help-body { flex-direction: column; gap: 10px; } #help-topics { width: auto; flex-direction: row; } #help-dlg #help-topics button { white-space: nowrap; min-height: 40px; }
+  .tools-head, .tools small, .easel small, .wide-only, #zoom-in, #zoom-out, #zoom-value { display: none !important; }
+  .tools.flat, .palette.flat, .quick { left: 8px; right: 8px; top: auto; margin: 0 auto; width: fit-content; max-width: calc(100vw - 16px); overflow: auto hidden; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-x; }
+  .quick::-webkit-scrollbar { display: none; }
+  .tools.flat { flex-wrap: nowrap; justify-content: flex-start; padding: 4px; } .tools.flat > button { width: 46px; height: 46px; } .tools > button svg { margin: 0; width: 23px; height: 23px; }
+  /* What is used most comes first, because the rest of the row is out of sight. */
+  .tools i { display: none; } .tools [data-tool=select] { order: -6; } .tools [data-tool=note] { order: -5; } .tools [data-tool=text] { order: -4; } .tools [data-tool=arrow] { order: -3; } .tools [data-tool=node] { order: -2; } .tools [data-tool=pen] { order: -1; }
+  #menu-btn, .style:not(.full) .app-head, .style:not(.full) .app-row { display: none; }
+  .palette.flat { grid-template-rows: 44px; grid-auto-columns: 44px; padding: 4px; }
+  .quick { z-index: 3; display: flex; align-items: center; gap: 2px; padding: 3px; } .quick[hidden] { display: none; }
+  .quick button { flex: none; min-width: 44px; min-height: 42px; padding: 0 12px; font-size: 13px; white-space: nowrap; display: grid; place-items: center; } .quick svg { width: 20px; height: 20px; } .quick .done { background: var(--gold); color: var(--navy); font-weight: 600; } .quick button[aria-pressed=true] { background: var(--gold); color: var(--navy); }
+  .corner { left: 8px; bottom: auto; top: calc(8px + var(--safe-t)); gap: 6px; } .corner .bar, #help-corner { padding: 2px; } .corner .bar .icon, #help-corner .icon { min-width: 38px; } .corner .bar svg, #help-corner svg { width: 20px; height: 20px; }
+  .easel { width: 46px; height: 46px; } .easel svg { width: 25px; height: 25px; } #help-corner { right: 8px; bottom: auto; top: calc(8px + var(--safe-t)); }
+  .style { left: 8px; right: 8px; width: auto; z-index: 4; font-size: 13px; padding: 0 12px; }
+  .style button, .style .kit > button { min-height: 38px; font-size: 13px; } .style .kit > button { min-width: 40px; } .style svg { width: 19px; height: 19px; }
+  .style .kit > .swatch { width: 36px; min-width: 36px !important; min-height: 38px; } .style .swatch b, .style .own { width: 30px !important; height: 30px; min-width: 30px !important; min-height: 30px !important; }
+  .style .look { min-height: 0; } .style #title, .style .kit input[type=text] { height: 38px; font-size: 14px; } .style h4 { font-size: 12px; }
+  #minimap { left: auto; right: 8px; bottom: auto; top: calc(62px + var(--safe-t)); } #minimap canvas { width: 164px; height: 150px; }
+  #hint { top: calc(62px + var(--safe-t)); max-width: calc(100vw - 32px); width: max-content; } #toast { bottom: 130px; width: max-content; }
+  dialog { padding: 18px 16px; } .help-body { flex-direction: column; gap: 10px; } #help-topics { width: auto; flex-direction: row; } #help-dlg #help-topics button { white-space: nowrap; min-height: 40px; }
 }
+@media (max-height: 429px) and (max-width: 600px), (max-height: 429px) and (pointer: coarse) { .style { left: auto; width: 300px; } }
