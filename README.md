@@ -2,6 +2,8 @@
 
 Canvas infinit pentru bisericile de casă și grupele de ucenicie Aletheia. Se deschide în browser, fără instalare și fără cont.
 
+**Aplicația:** <https://miliesi.github.io/aletheia-canvas/>
+
 Tablele se salvează în browserul fiecăruia și nu ajung pe GitHub. Dacă ștergi datele browserului, pierzi tablele pe care nu le-ai salvat ca fișier.
 
 ## Pornire locală
@@ -36,9 +38,15 @@ node --test tests/
 
 ## Pe celălalt Mac
 
-Starea actuală: proiectul este doar pe Mac mini, fără remote și fără publicare.
+Pentru folosire ajunge adresa aplicației, <https://miliesi.github.io/aletheia-canvas/>. După prima deschidere merge și fără internet.
 
-După publicare, pe MacBook este de ajuns adresa aplicației. Pentru lucrul la cod se clonează repo-ul `aletheia-canvas`, ramura `main`; nu trebuie instalat nimic în afară de `python3` pentru pornirea locală și Node pentru teste. Proiectul nu folosește Obsidian și nu are pluginuri. `.claude/` este pe dispozitiv și nu se sincronizează.
+Pentru lucrul la cod:
+
+```bash
+git clone https://github.com/miliesi/aletheia-canvas.git ~/projects/aletheia-canvas
+```
+
+Ramura este `main`, iar GitHub Pages publică direct din ea: orice push schimbă aplicația. Este nevoie doar de `python3` pentru pornirea locală și de Node pentru teste. Proiectul nu folosește Obsidian și nu are pluginuri. `.claude/` este pe dispozitiv și nu se sincronizează.
 
 Tablele se mută cu „Salvează” (iconul din stânga jos) sau „Salvează toate tablele” și „Deschide fișier” pe celălalt Mac.
 
