@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' ws://127.0.0.1:8793 wss://aletheia-canvas-relay.miliesi.workers.dev; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0f1e33">
 <meta name="description" content="Canvas infinit pentru bisericile de casă și grupele de ucenicie Aletheia.">
@@ -39,6 +39,7 @@
 <div id="help-corner" class="bar">
   <button id="help-btn" class="icon" aria-label="Ajutor" title="Ajutor (?)" aria-haspopup="dialog"></button>
 </div>
+<div id="live" class="bar live" role="group" aria-label="Sesiune live" hidden></div>
 <div id="minimap" class="bar" hidden><canvas tabindex="0" role="img" aria-label="Harta tablei. Săgețile mută vederea."></canvas></div>
 <aside id="easel-box" class="bar style" aria-label="Paletă și meniu" hidden>
   <div class="app-head">
@@ -83,6 +84,35 @@
   </form>
 </dialog>
 
+<dialog id="live-dlg" aria-labelledby="live-h">
+  <div class="dlg-head"><h2 id="live-h">Sesiune live</h2><button class="icon close" aria-label="Închide"></button></div>
+  <form id="live-new" method="dialog">
+    <p>Grupa intră în această tablă cu un cod QR sau cu un link. Tu alegi când conduci și când lucrează toți.</p>
+    <label>Prenumele tău <input id="live-name" maxlength="40" autocomplete="given-name"></label>
+    <label class="radio"><input type="checkbox" id="live-keep" checked> Participanții păstrează o copie a tablei pe dispozitivul lor</label>
+    <p class="note">Modificările trec criptate printr-un releu care nu le poate citi și nu le păstrează. Oricine are linkul poate intra cât timp sesiunea este deschisă.</p>
+    <div class="row end"><button type="button" class="close">Renunță</button><button type="submit" class="primary">Pornește sesiunea</button></div>
+  </form>
+  <div id="live-on" hidden>
+    <div class="live-code"><canvas id="live-qr" role="img" aria-label="Codul QR al sesiunii"></canvas>
+      <div><p>Scanează codul cu camera telefonului sau deschide linkul primit.</p>
+        <div class="row"><button id="live-copy" class="primary">Copiază linkul</button><button id="live-share">Trimite linkul</button></div>
+        <h3 id="live-count"></h3><p id="live-people" class="note"></p>
+        <p id="live-local" class="note" hidden>Aceasta este varianta de probă de pe calculatorul tău. Codul și linkul nu merg pe telefon sau tabletă. Pornește sesiunea din aplicația publică.</p>
+        <p id="live-kept" class="note"></p></div></div>
+    <div class="row end"><button id="live-end">Încheie sesiunea</button></div>
+  </div>
+</dialog>
+
+<dialog id="join-dlg" aria-labelledby="join-h">
+  <form method="dialog">
+    <h2 id="join-h">Intri în sesiunea live</h2>
+    <label>Prenumele tău <input id="join-name" maxlength="40" autocomplete="given-name" required></label>
+    <p id="join-note" class="note"></p>
+    <div class="row end"><button type="button" class="close">Renunță</button><button type="submit" class="primary">Intră</button></div>
+  </form>
+</dialog>
+
 <dialog id="help-dlg" aria-labelledby="help-h">
   <div class="dlg-head"><h2 id="help-h">Ajutor</h2><button class="icon close" aria-label="Închide"></button></div>
   <input id="help-search" type="search" placeholder="Caută, de exemplu: săgeată" aria-label="Caută în ajutor" autocomplete="off">
@@ -108,9 +138,14 @@
 <script src="js/render.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/templates.js"></script>
+<script src="js/qr.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/link.js"></script>
+<script src="js/session.js"></script>
 <script src="js/app.js"></script>
 <script src="js/minimap.js"></script>
 <script src="js/help.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/live.js"></script>
 </body>
 </html>

@@ -56,6 +56,15 @@ Stabilit prin grilling și confirmat de utilizator.
 - Butonul și fereastra „Adaugă card” cu prenume au fost scoase. Câmpul `by` rămâne în fișiere; etapa 2 va cere prenumele la intrare.
 - Făcut pe ramura `telefon-editor`, unită cu `main` și ștearsă în aceeași zi.
 
+## Etapa 2, sesiunile live (2026-12-28)
+
+- Făcută pe ramura `sesiuni-live`, unită cu `main` în aceeași zi. Releul `aletheia-canvas-relay` este publicat în contul Cloudflare al utilizatorului (cu acordul lui, 2026-12-28). Orice republicare cere din nou acordul. Un push pe GitHub nu schimbă releul.
+- Tabla adevărată este la conducător. Releul dă ordinea mesajelor, iar fiecare dispozitiv ține `base` (confirmat) și `pending` (schimbările proprii). Când conducătorul lipsește, participanții doar privesc sau aleg „Continuă singur”.
+- Drepturile sunt verificate la fiecare dispozitiv în `Sync.remote`, nu doar ascunse în interfață. Conducătorul se dovedește printr-un secret al cărui hash este numele camerei.
+- `A.readonly` (doar privește), `A.guest` (nu poate bloca), `A.meta.temp` (sesiune fără copii, totul în memorie).
+- Pe `localhost` codul QR nu merge pe alte dispozitive; proba cu telefoane se face doar din aplicația publică.
+- După orice schimbare în `sync`, `link`, `session` sau `relay/`: `node tests/live-load.mjs`.
+
 ## Reguli de lucru
 
 - Orice schimbare a unei table trece prin `Board.begin/edit/add/remove/commit` din `js/model.js`. Patch-urile care rezultă sunt cele pe care le va transmite etapa 2.

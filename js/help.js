@@ -9,7 +9,7 @@
     arrow: 'Trage de la un element la altul. Săgeata rămâne prinsă de ele când le muți.', line: 'Trage pe tablă. Se prinde și ea de elementele pe care le atinge.', pen: 'Scrie sau desenează cu degetul, cu mouse-ul ori cu stylusul.', text: 'Apasă pe tablă și scrie.',
     note: 'Apasă pe tablă și scrie. Tab adaugă încă un card alături.', node: 'Apasă pe tablă și scrie tema, apoi adaugă ramuri cu Tab.', zone: 'Trage peste o parte din tablă și dă-i un nume.', image: 'Alege o imagine de pe dispozitiv.', eraser: 'Trage peste desenele de mână pe care vrei să le ștergi.', passage: 'Lipești un pasaj, iar aplicația îl împarte pe versete, propoziții sau cuvinte.',
   };
-  function topics(tools) {
+  function topics(tools, live) {
     return [
       { id: 'start', name: 'Primii pași', items: [
         ['1. Pune o idee pe tablă', 'Alege „Card” din bara de unelte, apasă pe tablă și scrie. Apasă în afara cardului când ai terminat.', 'C'],
@@ -81,6 +81,16 @@
         ['Descarcă o imagine', 'Meniul ≡ al paletei are „Descarcă tabla (PNG)” și „Descarcă selecția (PNG)”.'],
         ['Fără internet', 'După prima deschidere, aplicația pornește și fără internet.'],
       ] },
+      ...(live ? [{ id: 'live', name: 'Sesiune live', items: [
+        ['Pornește o sesiune', 'Deschide tabla, apoi meniul ≡ al paletei și „Sesiune live”. Grupa scanează codul QR sau deschide linkul și își scrie prenumele. Nu cere cont.'],
+        ['Conduc eu', 'Doar conducătorul modifică tabla, iar ceilalți îi urmăresc ecranul. Cine se uită în altă parte revine cu „Urmărește”.'],
+        ['Lucru liber', 'Fiecare adaugă, modifică și șterge unde vrea. „Anulează” privește doar ce ai făcut tu.'],
+        ['Blochează în timpul sesiunii', 'Ce blochează conducătorul nu poate fi schimbat, deblocat sau șters de ceilalți.'],
+        ['Arată din nou codul QR', 'Conducătorul apasă pe numărul de participanți, în dreapta jos. Acolo sunt și numele, linkul și încheierea sesiunii.'],
+        ['Copia tablei', 'Rămâne pe dispozitivul fiecăruia. La sfârșit o poți păstra sau șterge. Conducătorul poate porni și o sesiune din care nu rămân copii, dar capturile de ecran nu pot fi împiedicate.'],
+        ['S-a pierdut legătura', 'Aplicația încearcă singură din nou. Conducătorul lucrează mai departe, iar schimbările lui ajung la toți când revine legătura. Participanții pot apăsa „Continuă singur”, dacă sesiunea păstrează copii.'],
+        ['Cine vede tabla', 'Oricine are linkul, cât timp sesiunea este deschisă. Releul prin care trec mesajele nu le poate citi și nu le păstrează.'],
+      ] }] : []),
       { id: 'phone', name: 'Pe telefon', items: [
         ['Uneltele', 'Sunt jos, pe un rând. Trage rândul spre stânga ca să le vezi pe toate.'],
         ['Mută tabla', 'Trage cu un deget. Cu două degete mărești sau micșorezi.'],

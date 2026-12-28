@@ -84,14 +84,18 @@
       }
       return { undo, redo };
     }
-    commit() {
+    // quiet: a change that this person did not make and cannot undo. frozen: only watching a live session.
+    commit(quiet) {
       if (!this.tx) return false;
+      if (this.frozen) { this.cancel(); return false; }
       const d = this.diff();
       this.tx = null;
       if (!d.redo.length) return false;
-      this.undoStack.push(d);
-      if (this.undoStack.length > 300) this.undoStack.shift();
-      this.redoStack = [];
+      if (!quiet) {
+        this.undoStack.push(d);
+        if (this.undoStack.length > 300) this.undoStack.shift();
+        this.redoStack = [];
+      }
       if (this.oncommit) this.oncommit(d.redo);
       return true;
     }
@@ -118,6 +122,7 @@
     undo() { return this._step(this.undoStack, this.redoStack, 'undo'); }
     redo() { return this._step(this.redoStack, this.undoStack, 'redo'); }
     _step(from, to, key) {
+      if (this.frozen) return false;
       if (this.tx) this.commit();
       const d = from.pop();
       if (!d) return false;
@@ -232,5 +237,5 @@
     return [...out.values()];
   }
 
-  AC.Board = Board; AC.uid = uid; AC.clone = clone; AC.KINDS = KINDS; AC.cleanElements = cleanElements;
+  AC.Board = Board; AC.uid = uid; AC.clone = clone; AC.KINDS = KINDS; AC.cleanElements = cleanElements; AC.cleanElement = cleanElement;
 })(globalThis.AC = globalThis.AC || {});

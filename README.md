@@ -20,6 +20,32 @@ Apoi deschide <http://localhost:8791>.
 node --test tests/
 ```
 
+Proba cu 40 de participanți simulați, pe releul local (câteva secunde):
+
+```bash
+node tests/live-load.mjs
+```
+
+## Sesiunile live
+
+Aplicația comunică printr-un releu Cloudflare (`relay/`). Mesajele sunt criptate în browser (AES-GCM), iar cheia stă doar în link, după `#`, deci nu ajunge la releu. Releul nu stochează table; vede doar numărul de conexiuni, adresele lor și mărimea mesajelor.
+
+Pentru probe pe același calculator, pe lângă serverul de mai sus:
+
+```bash
+node relay/dev.mjs 8793
+```
+
+Pe `localhost` aplicația folosește releul local, deci codul QR de acolo nu merge pe telefon. Aplicația publică folosește `wss://aletheia-canvas-relay.miliesi.workers.dev`. Adresa este în `js/link.js` și în `connect-src` din `index.html`. Releul primește conexiuni doar de la <https://miliesi.github.io>.
+
+Proba cu 40 de participanți pe releul publicat:
+
+```bash
+node tests/live-load.mjs 40 wss://aletheia-canvas-relay.miliesi.workers.dev
+```
+
+Releul se publică în Cloudflare din `relay/` (`wrangler.jsonc` are setările). Un push pe GitHub nu îl schimbă.
+
 ## Structura
 
 | Fișier | Rol |
@@ -33,6 +59,12 @@ node --test tests/
 | `js/storage.js` | IndexedDB și formatul de fișier `.aletheia.json` |
 | `js/templates.js` | șabloanele pentru table noi |
 | `js/app.js` | vedere, mouse, atingere, tastatură, editare, salvare |
+| `js/sync.js` | aceeași tablă pentru toți: ordinea schimbărilor, drepturi, blocare |
+| `js/link.js` | legătura criptată cu releul, reconectare, linkul de invitație |
+| `js/session.js` | regulile unei sesiuni, fără interfață |
+| `js/live.js` | sesiunea pe ecran: pornire, intrare, comutator, urmărire, ieșire |
+| `js/qr.js` | codul QR, făcut local |
+| `relay/worker.js` | releul Cloudflare; `relay/dev.mjs` îl pornește local |
 | `js/minimap.js` | harta mică a tablei: deplasare și selectare |
 | `js/help.js` | textele ajutorului și căutarea în ele |
 | `js/ui.js` | bare, dialoguri, pornire |

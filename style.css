@@ -175,6 +175,15 @@ label.radio input { width: 20px; height: 20px; accent-color: var(--navy); margin
   .style .slide input { height: 30px; } .style #title, .style .kit input[type=text] { height: 32px; }
 }
 .quick { display: none; }
+/* ---------- live session ---------- */
+.live { z-index: 2; right: 12px; bottom: calc(76px + var(--lift-r, 0px) + var(--safe-b)); display: flex; align-items: center; gap: 2px; padding: 4px; max-width: calc(100vw - 24px); } .live[hidden] { display: none; }
+.live button { min-height: 38px; padding: 0 12px; white-space: nowrap; } .live span { padding: 0 10px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live button[aria-pressed=true], .live .follow { background: var(--gold); color: var(--navy); font-weight: 600; } .live .who { display: flex; align-items: center; gap: 6px; } .live svg { width: 20px; height: 20px; }
+.live.off span, .live.off .who { color: #f0b9a8; }
+body.viewer .tools, body.viewer .palette, body.viewer .quick, body.viewer .steps { display: none !important; }
+#live-dlg { width: min(760px, calc(100vw - 32px)); } #join-dlg { width: min(420px, calc(100vw - 32px)); } #live-dlg .radio { font-weight: 400; } #live-dlg input[type=checkbox] { display: inline-block; width: 18px; height: 18px; margin: 0 6px 0 0; vertical-align: -4px; }
+.live-code { display: grid; grid-template-columns: minmax(220px, min(52vh, 380px)) 1fr; gap: 22px; align-items: start; } #live-qr { width: 100%; image-rendering: pixelated; border-radius: 10px; }
+@media (max-width: 640px) { .live-code { grid-template-columns: 1fr; } #live-qr { max-width: 300px; margin: 0 auto; } }
 /* A phone: the board on top, the tools at the bottom in rows that slide sideways. */
 @media (max-width: 600px), (max-height: 430px) and (pointer: coarse) {
   .tools-head, .tools small, .easel small, .wide-only, #zoom-in, #zoom-out, #zoom-value { display: none !important; }
@@ -195,6 +204,7 @@ label.radio input { width: 20px; height: 20px; accent-color: var(--navy); margin
   .style .look { min-height: 0; } .style #title, .style .kit input[type=text] { height: 38px; font-size: 14px; } .style h4 { font-size: 12px; }
   #minimap { left: auto; right: 8px; bottom: auto; top: calc(62px + var(--safe-t)); } #minimap canvas { width: 164px; height: 150px; }
   #hint { top: calc(62px + var(--safe-t)); max-width: calc(100vw - 32px); width: max-content; } #toast { bottom: 130px; width: max-content; }
+  .live { right: auto; left: 8px; bottom: auto; top: calc(62px + var(--safe-t)); max-width: calc(100vw - 16px); padding: 2px; } body.live-on #hint, body.live-on #minimap { top: calc(114px + var(--safe-t)); }
   dialog { padding: 18px 16px; } .help-body { flex-direction: column; gap: 10px; } #help-topics { width: auto; flex-direction: row; } #help-dlg #help-topics button { white-space: nowrap; min-height: 40px; }
 }
 @media (max-height: 429px) and (max-width: 600px), (max-height: 429px) and (pointer: coarse) { .style { left: auto; width: 300px; } }

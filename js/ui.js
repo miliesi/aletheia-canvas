@@ -16,7 +16,7 @@
     curve: '<path d="M4 19C4 9 20 15 20 5"/>', straight: '<path d="M4 19L20 5"/>', elbow: '<path d="M4 19h8V5h8"/>', h0: '<path d="M4 12h16"/>', h1: '<path d="M4 12h16M14 6l6 6-6 6"/>', h2: '<path d="M4 12h16M14 6l6 6-6 6M10 6l-6 6 6 6"/>',
     rect: '<rect x="3" y="5" width="18" height="14"/>', round: '<rect x="3" y="5" width="18" height="14" rx="5"/>', ellipse: '<ellipse cx="12" cy="12" rx="9.500" ry="7"/>', diamond: '<path d="M12 3l9 9-9 9-9-9z"/>', triangle: '<path d="M12 4l9 16H3z"/>', hexagon: '<path d="M7 5h10l4 7-4 7H7l-4-7z"/>',
     para: '<path d="M7 6h15l-5 12H2z"/>', paral: '<path d="M17 6H2l5 12h15z"/>',
-    comment: '<path d="M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5"/>', width: '<path d="M4 6h16" stroke-width="1.2"/><path d="M4 11.500h16" stroke-width="2.600"/><path d="M4 18h16" stroke-width="5"/>', branch: '<path d="M4 12h5M9 12c3 0 2-6 6-6h5M9 12c3 0 2 6 6 6h5"/>',
+    people: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 010 6.600M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/>', comment: '<path d="M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5"/>', width: '<path d="M4 6h16" stroke-width="1.2"/><path d="M4 11.500h16" stroke-width="2.600"/><path d="M4 18h16" stroke-width="5"/>', branch: '<path d="M4 12h5M9 12c3 0 2-6 6-6h5M9 12c3 0 2 6 6 6h5"/>',
     dl: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M6.500 8v8" stroke-width="4"/>', dr: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M17.500 8v8" stroke-width="4"/>', dt: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 7.500h10" stroke-width="4"/>', db: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 16.500h10" stroke-width="4"/>',
     ungroup: '<circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/>', tl: '<path d="M5 5v5h5"/><path d="M5 10a8 8 0 111 7"/>', tr: '<path d="M19 5v5h-5"/><path d="M19 10a8 8 0 10-1 7"/>', words: '<rect x="3" y="5" width="8" height="5" rx="1"/><rect x="14" y="5" width="7" height="5" rx="1"/><rect x="3" y="14" width="6" height="5" rx="1"/><rect x="12" y="14" width="9" height="5" rx="1"/>',
     box: '<rect x="4.500" y="4.500" width="15" height="15" rx="2"/>', circle: '<circle cx="12" cy="12" r="8"/>', h1r: '<path d="M4 12h16M14 6l6 6-6 6"/>', letter: '<path d="M5 19L12 5l7 14M7.700 14h8.600"/>', solid: '<path d="M4 12h16" stroke-width="2.400"/>', dotted: '<path d="M4 12h.01M8 12h.01M12 12h.01M16 12h.01M20 12h.01" stroke-width="2.800"/>', doubled: '<path d="M4 9.500h16M4 14.500h16"/>',
@@ -101,7 +101,7 @@
   bar.prepend(el('div', { className: 'tools-head' }, grip, fold));
   const KIT = 164, safe = n => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(n)) || 0;
   // Where the tools may lie. On the left they stop above the easel.
-  function room() { const gap = 12, top = gap + safe('--safe-t'), W = innerWidth, H = innerHeight, under = gap + safe('--safe-b') + (dock.edge === 'left' || dock.edge === 'right' ? 64 : 0); return { top, gap, W, H, roomW: W - 2 * gap, roomH: H - top - under }; }
+  function room() { const gap = 12, top = gap + safe('--safe-t'), W = innerWidth, H = innerHeight, under = gap + safe('--safe-b') + (dock.edge === 'left' || dock.edge === 'right' ? 64 : 0) + (dock.edge === 'right' && $('live') && !$('live').hidden ? 56 : 0); return { top, gap, W, H, roomW: W - 2 * gap, roomH: H - top - under }; }
   // On a phone everything about the tools is at the bottom, in reach of the thumb: the tools, the symbols and the
   // actions for the selection, one above the other. While writing, only the actions stay, above the keyboard.
   const quick = $('quick');
@@ -130,6 +130,8 @@
     fold.setAttribute('aria-expanded', dock.open); fold.title = dock.open ? 'Închide uneltele' : 'Deschide uneltele'; fold.setAttribute('aria-label', fold.title);
     const kit = $('easel-box');
     if (A.phone) return placePhone();
+    // Watching a session: no tools on the screen, so the whole of it is free.
+    if (A.readonly) { quick.hidden = true; for (const n of [kit, mapBox]) n.style.cssText = ''; for (const k of ['--drop', '--lift-l', '--lift-r']) b.style.removeProperty(k); A.toolInsets = { l: 24, t: 24, r: 24, b: 84 }; return; }
     quick.hidden = true; quick.style.bottom = '';
     const { top, gap, W, H, roomW, roomH } = room();
     // Measured from the corner, because a bar near the right edge would wrap too early.
@@ -364,7 +366,7 @@
   // What the styles are for: the type of the selection or the tool. Null when there is nothing to style.
   function styled(els) {
     const free = els.filter(e => !e.lock), type = free.length ? (free.every(e => e.type === free[0].type) ? free[0].type : 'mix') : els.length ? null : A.tool;
-    return !A.multi && type && (free.length || A.style[TOOL_TYPE[type] || type] || A.style[type]) ? type : null;
+    return !A.readonly && !A.multi && type && (free.length || A.style[TOOL_TYPE[type] || type] || A.style[type]) ? type : null;
   }
   function stylePanel(els) {
     const box = $('style'), free = els.filter(e => !e.lock), type = styled(els), was = easelBox.hidden, acts = actions(els), ready = A.phone ? type : type || acts.length, show = (A.phone ? sheet && !menuOpen : styleOpen) && ready, kids = [];
@@ -389,10 +391,11 @@
   // ---------- actions for the selection ----------
   function actions(els) {
     const out = [];
+    if (A.readonly) return out;
     const all = (...t) => els.length > 0 && els.every(e => t.includes(e.type));
     const multi = words(A.multi ? 'Gata' : 'Alege mai multe', A.multi ? 'Termină alegerea mai multor elemente' : 'Alege mai multe elemente, prin atingere sau clic', A.cmd.multi, !!A.multi);
     if (!els.length) { if (A.multi) out.push(multi); }
-    else if (els.every(e => e.lock)) out.push(button('unlock', 'Deblochează', A.cmd.lock));
+    else if (els.every(e => e.lock)) { if (!A.guest) out.push(button('unlock', 'Deblochează', A.cmd.lock)); }
     else {
       // Grouping comes first whenever several elements are selected, whatever they are.
       if (els.length > 1) {
@@ -410,7 +413,7 @@
       if (all('node') && els.length === 1) out.push(words('+ Ramură', 'Adaugă ramură (Tab)', A.cmd.addChild));
       if (all('node')) out.push(button('branch', 'Selectează toată ramura (⇧ B)', A.cmd.branch));
       if (els.length === 1 && !all('arrow', 'pen', 'sym', 'zone')) out.push(button('comment', 'Adaugă comentariu (⇧ C)', A.cmd.comment));
-      out.push(button('lock', 'Blochează', A.cmd.lock), button('copy', 'Dublează (⌘/Ctrl D)', A.cmd.duplicate), button('trash', 'Șterge (Delete)', A.cmd.remove));
+      out.push(...(A.guest ? [] : [button('lock', 'Blochează', A.cmd.lock)]), button('copy', 'Dublează (⌘/Ctrl D)', A.cmd.duplicate), button('trash', 'Șterge (Delete)', A.cmd.remove));
     }
     return out;
   }
@@ -429,10 +432,10 @@
   function panel() {
     const els = A.chosen(); quick.replaceChildren(...quickBar(els)); quick.dataset.for === els.map(e => e.id).join() || (quick.scrollLeft = 0); quick.dataset.for = els.map(e => e.id).join();
     stylePanel(els); hideTip(); placeTools();
-    $('undo').disabled = !A.board.undoStack.length; $('redo').disabled = !A.board.redoStack.length;
+    $('undo').disabled = A.readonly || !A.board.undoStack.length; $('redo').disabled = A.readonly || !A.board.redoStack.length;
     const n = A.editing && A.board.get(A.editing), lone = !n && A.one(), hint = lone && lone.type === 'zone' && !A.phone && !A.multi ? 'Trage de numele zonei ca să o muți cu tot ce e în ea. Dublu clic pe nume îl schimbă.' : A.multi ? 'Atinge elementele pe care le vrei sau trage un chenar peste ele, apoi apasă Grupează.' : lone && lone.type === 'node' && !A.phone ? 'Tab: ramură nouă. Enter: alături. Săgeți: mergi la altă ramură. Spațiu: scrie. ⇧ C: comentariu.' : n ? { node: 'Tab: ramură nouă. Enter: ramură alături. Esc: gata.', block: '⌘/Ctrl Enter împarte blocul la cursor. Tab îl mută spre dreapta.', note: 'Tab: card nou alături. Esc: gata.' }[n.type] : HINTS[A.tool];
     // A phone has no keys to speak of, so sentences about them are left out.
-    const said = !A.phone ? hint : !lone && !n && hint ? (hint.match(/[^.]+\./g) || []).filter(t => !/⇧|Tab|Spațiu|rotița/.test(t)).join('').trim() : '';
+    const said = A.readonly ? '' : !A.phone ? hint : !lone && !n && hint ? (hint.match(/[^.]+\./g) || []).filter(t => !/⇧|Tab|Spațiu|rotița/.test(t)).join('').trim() : '';
     $('hint').hidden = !said; $('hint').textContent = said || '';
   }
   A.onchange = panel;
@@ -449,7 +452,7 @@
     // The easel carries the warning, because the menu with the status is usually closed.
     if (s === 'failed' && !easel.classList.contains('bad')) toast('Nu s-a salvat pe acest dispozitiv. Salvează tabla ca fișier.');
     easel.classList.toggle('bad', s === 'failed');
-    $('status').textContent = { saving: 'Se salvează…', saved: 'Salvat pe acest dispozitiv', failed: 'Nu s-a salvat. Salvează ca fișier.' }[s]; $('status').className = s === 'failed' ? 'bad' : ''; };
+    $('status').textContent = { saving: 'Se salvează…', saved: 'Salvat pe acest dispozitiv', temp: 'Nu se păstrează pe acest dispozitiv', failed: 'Nu s-a salvat. Salvează ca fișier.' }[s]; $('status').className = s === 'failed' ? 'bad' : ''; };
   let toastTimer;
   const toast = (t, ok) => { $('toast').textContent = t; $('toast').className = ok ? 'ok' : ''; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, ok ? 3500 : 7000); };
   A.onerror = toast;
@@ -463,7 +466,7 @@
   $('title').addEventListener('focus', () => A.closeEditor());
   function menu(open) { if (menuOpen !== open) { menuOpen = open; panel(); } }
   for (const [t, fn, wide] of [
-    ['Tablele mele', () => $('boards-btn').click()], ['Deschide fișier', () => $('file-input').click()], ['Descarcă tabla (PNG)', () => exportPng()],
+    ...(AC.RELAY ? [['Sesiune live', () => A.onlive()]] : []), ['Tablele mele', () => $('boards-btn').click()], ['Deschide fișier', () => $('file-input').click()], ['Descarcă tabla (PNG)', () => exportPng()],
     ['Descarcă selecția (PNG)', () => exportPng(true), true], ['Ajutor și taste', () => A.onhelp()],
   ]) { const b = el('button', { type: 'button', textContent: t, onclick: () => { menu(false); fn(); } }); b.setAttribute('role', 'menuitem'); if (wide) b.id = 'png-sel'; $('menu').append(b); }
   const places = el('div', { className: 'places wide-only' }, el('span', { textContent: 'Unelte' }));
@@ -485,11 +488,14 @@
   function plainDownload(blob, name) { const a = el('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); }
   const fileName = t => (t.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Tablă').slice(0, 80);
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const TEMP = 'Conducătorul a ales ca din această sesiune să nu rămână copii.';
   async function saveFile(boards, name) {
+    if (boards.some(b => b.temp)) return toast(TEMP);
     A.closeEditor();
     try { download(new Blob([await S.toFile(boards)], { type: 'application/json' }), `${fileName(name)} ${today()}.aletheia.json`); } catch { toast('Fișierul nu a putut fi creat. Reîncarcă pagina și încearcă din nou.'); }
   }
   async function exportPng(only) {
+    if (A.meta.temp) return toast(TEMP);
     A.closeEditor();
     await A.imagesReady(A.board.els.values());
     const c = R.toCanvas(A.board, { ids: only ? A.withZones(A.sel) : null, image: A.image });
@@ -507,6 +513,7 @@
   async function openFile(file) {
     let data;
     try { data = S.fromFile(await file.text()); } catch (e) { return toast(e.message); }
+    if (A.onleave && !await A.onleave()) return;
     try {
       A.closeEditor(); await A.flush();
       const have = new Map((await S.boards()).map(b => [b.id, b])), clash = data.boards.filter(b => have.has(b.id));
@@ -544,7 +551,7 @@
   const ICON = { blank: 'blank', brainstorm: 'note', passage: 'passage', mind: 'node', concept: 'arrow' };
   for (const t of AC.templates) {
     const b = el('button', { type: 'button', className: 'card' }); b.innerHTML = svg(ICON[t.id]); b.append(el('strong', { textContent: t.name }), el('small', { textContent: t.about }));
-    b.onclick = async () => { await A.newBoard(t, t.id === 'blank' ? 'Tablă nouă' : t.name); $('boards-dlg').close(); if (t.then === 'passage') passageDialog(); };
+    b.onclick = async () => { if (!await A.newBoard(t, t.id === 'blank' ? 'Tablă nouă' : t.name)) return; $('boards-dlg').close(); if (t.then === 'passage') passageDialog(); };
     $('templates').append(b);
   }
   const when = t => new Date(t).toLocaleString('ro-RO', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -554,7 +561,7 @@
       const b = new AC.Board(rec.els), open = el('button', { type: 'button', className: 'card' }), c = document.createElement('canvas');
       A.imagesReady(rec.els).then(() => { const t = R.toCanvas(b, { scale: 1, maxSide: 520, image: A.image, flat: true }); if (t) { c.width = t.width; c.height = t.height; c.getContext('2d').drawImage(t, 0, 0); } });
       open.append(c, el('div', {}, el('strong', { textContent: rec.title }), el('small', { textContent: when(rec.updated) })));
-      open.onclick = async () => { if (rec.id !== A.meta.id) await A.openBoard(rec.id); $('boards-dlg').close(); };
+      open.onclick = async () => { if (rec.id !== A.meta.id && !await A.openBoard(rec.id)) return; $('boards-dlg').close(); };
       const file = el('button', { type: 'button', textContent: 'Salvează fișier', onclick: () => saveFile([rec], rec.title) });
       const del = el('button', { type: 'button', textContent: 'Șterge', onclick: () => deleteBoard(rec) });
       return el('div', { className: 'tile' + (rec.id === A.meta.id ? ' now' : '') }, open, el('div', { className: 'row' }, file, del));
@@ -563,7 +570,7 @@
   }
   async function deleteBoard(rec) {
     if (!await ask('Ștergi tabla?', `„${rec.title}” se șterge de pe acest dispozitiv și nu mai poate fi recuperată decât dintr-un fișier salvat.`, [['Renunță', false], ['Șterge tabla', true, true]])) return;
-    if (rec.id === A.meta.id) A.forget();
+    if (rec.id === A.meta.id) { if (A.onleave && !await A.onleave()) return; A.forget(); }
     await S.deleteBoard(rec.id); A.announce({ board: rec.id, gone: true });
     if (rec.id === A.meta.id) await openLatest();
     listBoards();
@@ -579,7 +586,7 @@
   $('passage-text').addEventListener('input', count); document.querySelectorAll('[name=split]').forEach(r => r.addEventListener('change', count));
   $('passage-dlg').querySelector('form').addEventListener('submit', () => { const parts = AC.passage.split($('passage-text').value, mode()); if (!parts.length) return; if (mode() === 'words') { showPalette(true); A.addWords($('passage-ref').value.trim(), parts); } else A.addPassage($('passage-ref').value.trim(), parts); });
 
-  const TOPICS = AC.help.topics(TOOLS); let topic = 'start';
+  const TOPICS = AC.help.topics(TOOLS, !!AC.RELAY); let topic = 'start';
   const entry = ([t, d, k]) => el('div', { className: 'help-item' }, el('dt', {}, t, ...(k ? [el('kbd', { textContent: k })] : [])), el('dd', { textContent: d }));
   function showHelp() {
     const q = $('help-search').value.trim(), found = AC.help.search(TOPICS, q);
@@ -592,6 +599,8 @@
   $('help-search').addEventListener('input', showHelp);
   A.onhelp = () => { A.closeEditor(); $('help-search').value = ''; showHelp(); $('help-dlg').showModal(); $('help-topics').querySelector('[aria-current=true]').focus(); };
   $('help-btn').onclick = () => A.onhelp();
+
+  AC.ui = { $, P, svg, el, button, words, toast, ask, openLatest, placeTools };
 
   // ---------- start ----------
   (async () => {
@@ -607,7 +616,7 @@
       await A.newBoard(AC.templates[0], 'Tablă nouă'); A.onstatus('failed');
       toast('Browserul nu permite salvarea aici (poate e o fereastră privată). Salvează tabla ca fișier înainte să închizi.');
     }
-    document.body.dataset.ready = '1';
+    document.body.dataset.ready = '1'; A.onready && A.onready();
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   })();
 })(globalThis.AC = globalThis.AC || {});

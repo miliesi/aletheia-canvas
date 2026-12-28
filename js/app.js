@@ -20,6 +20,8 @@
       pen: { color: '#0f1e33', sw: 4 }, text: { color: '#0f1e33', fs: 20 }, node: { color: '#0f1e33' }, zone: {}, sym: { color: '#0f1e33', sw: 2 },
     },
     editing: null, NOTE_COLORS, INKS, onchange: () => {}, onstatus: () => {}, onerror: () => {}, ontool: () => {}, onstrip: () => {}, onkey: () => false, onpaint: () => {},
+    // During a live session: only watching, not the leader, the first name for new cards.
+    readonly: false, guest: false, author: '',
     get phone() { return phoneQuery.matches; },
   };
   phoneQuery.addEventListener('change', () => { closeEditor(); select([]); setTool('select'); });
@@ -42,7 +44,8 @@
   }
   let viewTimer;
   function viewChanged() {
-    draw(); A.onzoom && A.onzoom(A.view.z);
+    draw(); A.onzoom && A.onzoom(A.view.z); A.onview && A.onview();
+    if (A.meta.temp) return;
     clearTimeout(viewTimer);
     viewTimer = setTimeout(() => { try { localStorage.setItem('view:' + A.meta.id, JSON.stringify(A.view)); } catch {} }, 300);
   }
@@ -75,6 +78,7 @@
   }
   // With `on`, the picture is tied by a line to that element.
   async function addImage(file, at, on) {
+    if (A.readonly) return;
     try {
       const url = URL.createObjectURL(file), im = new Image();
       im.src = url;
@@ -125,7 +129,7 @@
   function strokePoly(pts) { ctx.beginPath(); pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p.x, p.y)); ctx.closePath(); ctx.stroke(); }
   const one = () => (A.sel.size === 1 ? A.board.get([...A.sel][0]) : null);
   function handles(el) {
-    if (!el || el.lock) return [];
+    if (!el || el.lock || A.readonly) return [];
     const out = [];
     if (el.type === 'arrow') {
       const g = G.arrowGeom(el, A.board.get);
@@ -189,6 +193,7 @@
   }
   function select(ids) { A.sel = withGroups([...ids].filter(id => A.board.get(id))); draw(); A.onchange(); }
   function setTool(t) {
+    if (A.readonly && t !== 'hand') t = 'select';
     closeEditor(); A.tool = t; A.multi = false; target = null;
     if (t !== 'select') A.sel = new Set();
     canvas.dataset.tool = t; draw(); A.ontool(t); A.onchange();
@@ -238,7 +243,7 @@
     const p = world(s.x, s.y);
     drag = { id: e.pointerId, s, p, touch, view: { ...A.view }, moved: false, shift: e.shiftKey, wasEditing };
     if (space) spaceAt = 0;
-    if (e.button === 1 || e.button === 2 || space || A.tool === 'hand' || (touch && stylus && ['pen', 'eraser'].includes(A.tool))) { drag.type = 'pan'; canvas.classList.add('panning'); return; }
+    if (e.button === 1 || e.button === 2 || space || A.readonly || A.tool === 'hand' || (touch && stylus && ['pen', 'eraser'].includes(A.tool))) { drag.type = 'pan'; canvas.classList.add('panning'); return; }
     startTool(e, s, p, touch);
     draw();
   });
@@ -502,7 +507,7 @@
     draw(); A.onchange();
     if (edit) { openEditor(edit, true); return; }
     // Double click or double tap, the same for mouse, pen and fingers.
-    if (!d.moved && ['move', 'marquee', 'pan', 'none'].includes(d.type) && A.tool === 'select' && !A.multi) {
+    if (!d.moved && ['move', 'marquee', 'pan', 'none'].includes(d.type) && A.tool === 'select' && !A.multi && !A.readonly) {
       const now = performance.now();
       if (lastTap && now - lastTap.t < 380 && Math.hypot(s.x - lastTap.x, s.y - lastTap.y) < 20) {
         lastTap = null;
@@ -527,7 +532,7 @@
   function place(type, p) {
     let el;
     if (type === 'word') el = A.board.add({ type: 'text', word: true, x: p.x, y: p.y - 13, w: 24, h: 26, text: '', fs: 20, color: A.style.text.color, ...fontOf(A.style.text) });
-    else if (type === 'note') el = A.board.add({ type: 'note', x: p.x - 92, y: p.y - 92, w: 185, h: 185, text: '', ...A.style.note });
+    else if (type === 'note') el = A.board.add({ type: 'note', x: p.x - 92, y: p.y - 92, w: 185, h: 185, text: '', ...A.style.note, ...(A.author ? { by: A.author } : {}) });
     else if (type === 'text') { const h = Math.ceil(R.metrics(A.style.text.fs, A.style.text.font).lh); el = A.board.add({ type: 'text', x: p.x, y: p.y - h / 2, w: 24, h, text: '', ...A.style.text }); }
     else { el = A.board.add({ type: 'node', x: p.x - 55, y: p.y - 28, w: 110, h: 56, text: '', ord: 0, side: 1, ...(A.options.loose ? { loose: true } : {}), ...A.style.node }); layoutMind(el.id); }
     A.sel = new Set([el.id]);
@@ -573,7 +578,7 @@
   function openEditor(id, isNew) {
     if (A.editing) closeEditor();
     const el = A.board.get(id);
-    if (!el || !EDIT.has(el.type)) return;
+    if (!el || !EDIT.has(el.type) || A.readonly) return;
     A.editing = id; editNew = !!isNew; A.sel = new Set([id]); A.board.begin();
     area = document.createElement('textarea');
     area.value = el.text || ''; area.spellcheck = false; area.setAttribute('aria-label', 'Textul elementului');
@@ -847,7 +852,7 @@
     inside() { const z = chosen().filter(e => e.type === 'zone'); select(z.flatMap(e => G.inZone(A.board, e))); },
     multi() { closeEditor(); A.multi = !A.multi; draw(); A.onchange(); },
     ungroup() { change(e => (e.gid ? { gid: null } : null)); },
-    lock() { closeEditor(); const on = chosen().some(e => !e.lock); for (const e of chosen()) A.board.edit(e.id, { lock: on || null }); A.board.commit(); draw(); A.onchange(); },
+    lock() { if (A.guest) return; closeEditor(); const on = chosen().some(e => !e.lock); for (const e of chosen()) A.board.edit(e.id, { lock: on || null }); A.board.commit(); draw(); A.onchange(); },
     front() { let z = A.board.topZ(); const m = new Map(free().sort((a, b) => a.z - b.z).map(e => [e.id, z++])); change(e => ({ z: m.get(e.id) })); },
     back() { let z = A.board.bottomZ(); const m = new Map(free().sort((a, b) => b.z - a.z).map(e => [e.id, z--])); change(e => ({ z: m.get(e.id) })); },
     raise(dir) { closeEditor(); AC.step(A.board, new Set(free().map(e => e.id)), dir); A.board.commit(); draw(); A.onchange(); },
@@ -879,6 +884,7 @@
   document.addEventListener('keydown', e => {
     if (typing(e)) return;
     const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase(), stop = () => e.preventDefault();
+    if (A.readonly && !(mod ? 'so=+-0' : ' ?!1=+-0').includes(k)) return;
     if (mod) {
       if (k === 'z') { stop(); e.shiftKey ? cmd.redo() : cmd.undo(); }
       else if (k === 'y') { stop(); cmd.redo(); }
@@ -925,18 +931,20 @@
   });
   window.addEventListener('blur', () => { space = false; canvas.classList.remove('hand'); });
 
-  const CLIP = 'aletheia-clip';
+  const CLIP = 'aletheia-clip'; let held = null;
   function onCopy(e) {
     if (typing(e) || !A.sel.size) return;
     e.preventDefault();
     const els = snapshot(), text = els.map(x => x.text).filter(Boolean).join('\n\n') || `[Aletheia Canvas: ${els.length}]`;
     e.clipboardData.setData('text/plain', text);
-    try { localStorage.setItem(CLIP, JSON.stringify({ text, els })); } catch {}
-    if (e.type === 'cut') cmd.remove();
+    // From a session that leaves no copies, the clipboard stays in memory too.
+    held = A.meta.temp ? { text, els } : null;
+    if (!held) try { localStorage.setItem(CLIP, JSON.stringify({ text, els })); } catch {}
+    if (e.type === 'cut' && !A.readonly) cmd.remove();
   }
   document.addEventListener('copy', onCopy); document.addEventListener('cut', onCopy);
   document.addEventListener('paste', e => {
-    if (typing(e)) return;
+    if (typing(e) || A.readonly) return;
     e.preventDefault();
     const files = [...e.clipboardData.files].filter(f => f.type.startsWith('image/')), text = e.clipboardData.getData('text/plain').replace(/\r\n/g, '\n');
     const p = cursor ? world(cursor.x, cursor.y) : world(W / 2, H / 2);
@@ -946,7 +954,7 @@
       return;
     }
     let clip = null;
-    try { clip = JSON.parse(localStorage.getItem(CLIP)); } catch {}
+    if (held && held.text === text) clip = held; else try { clip = JSON.parse(localStorage.getItem(CLIP)); } catch {}
     if (clip && clip.text === text) {
       const els = AC.cleanElements(clip.els), b = R.sceneBox(new AC.Board(els));
       if (b) insert(els, p.x - b.x - b.w / 2, p.y - b.y - b.h / 2);
@@ -958,6 +966,7 @@
   document.addEventListener('dragover', e => e.preventDefault());
   document.addEventListener('drop', e => {
     e.preventDefault();
+    if (A.readonly) return;
     const s = at(e), files = [...(e.dataTransfer?.files || [])];
     files.forEach((f, i) => { if (f.type.startsWith('image/')) addImage(f, world(s.x + i * 30, s.y + i * 30)); else if (/json/.test(f.type) || /\.json$/i.test(f.name)) A.onfile && A.onfile(f); });
   });
@@ -965,46 +974,70 @@
   // ---------- saving and tabs ----------
   const channel = 'BroadcastChannel' in window ? new BroadcastChannel('aletheia-canvas') : null;
   let dirty = false, timer = null, saving = null;
-  const record = () => ({ ...A.meta, els: [...A.board.els.values()].map(AC.clone) });
+  const record = () => ({ ...A.meta, ...(A.seen ? { seen: A.seen() } : {}), els: [...A.board.els.values()].map(AC.clone) });
   function markDirty() { dirty = true; A.meta.updated = Date.now(); A.onstatus('saving'); clearTimeout(timer); timer = setTimeout(flush, 350); }
   function flush() {
     clearTimeout(timer);
     if (!dirty) return saving || Promise.resolve(true);
     dirty = false;
+    if (A.meta.temp) { A.onstatus('temp'); return Promise.resolve(true); }
     saving = S.saveBoard(record()).then(() => { if (!dirty) A.onstatus('saved'); return true; }, () => { dirty = true; A.onstatus('failed'); timer = setTimeout(flush, 5000); return false; });
     return saving;
   }
   function useBoard(rec) {
     A.board = new AC.Board(rec.els.map(AC.clone));
-    A.meta = { id: rec.id, title: rec.title, created: rec.created, updated: rec.updated };
-    A.board.oncommit = patches => { markDirty(); channel && channel.postMessage({ board: A.meta.id, patches }); };
+    A.meta = { id: rec.id, title: rec.title, created: rec.created, updated: rec.updated, ...(rec.temp ? { temp: true } : {}), ...(rec.left ? { left: rec.left } : {}) };
+    A.board.oncommit = patches => { markDirty(); tell({ patches }); A.onpatches && A.onpatches(patches); };
     A.sel = new Set(); A.tool = 'select'; canvas.dataset.tool = 'select';
-    try { sessionStorage.setItem('last', rec.id); localStorage.setItem('last', rec.id); } catch {}
+    if (!rec.temp) try { sessionStorage.setItem('last', rec.id); localStorage.setItem('last', rec.id); } catch {}
     let v = null;
     try { v = JSON.parse(localStorage.getItem('view:' + rec.id)); } catch {}
     if (v && [v.x, v.y, v.z].every(Number.isFinite) && v.z > 0) { A.view = v; viewChanged(); } else fit(null);
-    A.ontool('select'); A.ontitle && A.ontitle(rec.title); A.onstatus('saved'); A.onchange();
+    A.ontool('select'); A.ontitle && A.ontitle(rec.title); A.onstatus(rec.temp ? 'temp' : 'saved'); A.onchange();
   }
   async function openBoard(id) {
+    if (A.onleave && !await A.onleave()) return false;
     closeEditor(); await flush();
     const rec = await S.board(id);
     if (rec) useBoard(rec);
     return !!rec;
   }
   async function newBoard(tpl, title) {
+    if (A.onleave && !await A.onleave()) return false;
     closeEditor(); await flush();
     const b = new AC.Board(tpl.make()), now = Date.now();
     b.begin();
     for (const e of [...b.els.values()]) if (e.type === 'text') b.edit(e.id, R.fitText(e, b)); else if (e.type === 'node' && !e.parent) M.layout(b, e.id, R.nodeSize);
     b.commit();
     const rec = { id: AC.uid(), title, created: now, updated: now, els: [...b.els.values()] };
-    useBoard(rec); fit(null, 1); dirty = true; flush();
+    useBoard(rec); fit(null, 1); dirty = true; flush(); return true;
   }
-  function rename(title) { A.meta.title = title.trim().slice(0, 200) || 'Tablă fără nume'; markDirty(); channel && channel.postMessage({ board: A.meta.id, title: A.meta.title }); return A.meta.title; }
+  function rename(title) { A.meta.title = title.trim().slice(0, 200) || 'Tablă fără nume'; markDirty(); tell({ title: A.meta.title }); A.onrename && A.onrename(A.meta.title); return A.meta.title; }
+  const tell = m => { if (channel && !A.guest) channel.postMessage({ board: A.meta.id, ...m }); };
+  // Changes made elsewhere: in another tab or by someone in the session.
+  function receive(patches) {
+    A.board.apply(patches); A.sel = new Set([...A.sel].filter(A.board.get));
+    if (A.editing) { const el = A.board.get(A.editing); if (!el) closeEditor(); else placeEditor(); }
+    draw(); A.onchange();
+  }
+  // Two people may add a branch in the same place; the leader's device then arranges the map again.
+  let layTimer; const lay = new Set();
+  function relayout(ids) {
+    for (const id of ids) if (A.board.get(id)?.type === 'node') lay.add(id);
+    clearTimeout(layTimer); if (!lay.size) return;
+    layTimer = setTimeout(() => {
+      if (A.board.tx || drag) return relayout([]);
+      const roots = new Set([...lay].map(id => A.board.get(id) && M.rootOf(A.board, id)?.id).filter(Boolean)); lay.clear();
+      for (const r of roots) layoutMind(r);
+      A.board.commit(true); draw();
+    }, 250);
+  }
   if (channel) channel.onmessage = e => {
     const m = e.data || {};
     if (m.board !== A.meta.id) return;
-    if (m.patches) { A.board.apply(m.patches); A.sel = new Set([...A.sel].filter(A.board.get)); if (A.editing && !A.board.get(A.editing)) closeEditor(); draw(); A.onchange(); }
+    // The board of a guest belongs to the session, not to the other tabs.
+    if (A.guest) return;
+    if (m.patches) { receive(m.patches); A.onpatches && A.onpatches(m.patches); }
     if (m.title) { A.meta.title = m.title; A.ontitle && A.ontitle(m.title); }
     if (m.gone) { dirty = false; clearTimeout(timer); A.ongone && A.ongone(); }
     if (m.replaced) { dirty = false; clearTimeout(timer); S.board(A.meta.id).then(r => r && useBoard(r)); }
@@ -1014,10 +1047,20 @@
   window.addEventListener('pagehide', settle);
 
   new ResizeObserver(resizeCanvas).observe(canvas);
+  // A page opened in the background hears from the observer only when it is shown, so measure at once.
+  resizeCanvas();
   Object.assign(A, {
     // Brings a point of the board to the middle of the screen, or of the part that no bar covers.
     centerOn(p, free) { const z = A.view.z, i = free ? insets() : { l: 0, r: 0, t: 0, b: 0 }; A.view = { z, x: p.x - (i.l + W - i.r) / 2 / z, y: p.y - (i.t + H - i.b) / 2 / z }; viewChanged(); },
     reveal: id => fitIfHidden(id), showSel() { const l = chosen(); if (!l.length) return; const b = R.sceneBox(A.board, l), i = insets(), z = A.view.z; if (b.w * z > W - i.l - i.r || b.h * z > H - i.t - i.b) fit(A.sel, z); else if (b.x < A.view.x + i.l / z || b.y < A.view.y + i.t / z || b.x + b.w > A.view.x + (W - i.r) / z || b.y + b.h > A.view.y + (H - i.b) / z) A.centerOn({ x: b.x + b.w / 2, y: b.y + b.h / 2 }, true); }, closeUp() { const el = A.editing && A.board.get(A.editing); if (el) closeUp(el); }, draw, fit, select, setTool, change, chosen, one, addImage, addPassage, addWords, withZones, openBoard, newBoard, rename, flush, record, closeEditor, imagesReady, image, world, screen, toolOption(o) { Object.assign(A.options, o); A.onchange(); draw(); },
+    useBoard, receive, relayout, tell, markDirty,
+    // Ends whatever is being done, before the board becomes read-only.
+    still() { closeEditor(); if (drag) abortDrag(); if (A.board.tx) A.board.commit(); },
+    refreshImage(id) { images.delete(id); draw(); },
+    // The part of the board that no bar covers.
+    visible() { const i = insets(), z = A.view.z; return { x: A.view.x + i.l / z, y: A.view.y + i.t / z, w: Math.max(50, W - i.l - i.r) / z, h: Math.max(50, H - i.t - i.b) / z }; },
+    viewOf(r) { const i = insets(), w = Math.max(50, W - i.l - i.r), h = Math.max(50, H - i.t - i.b), z = Math.max(0.05, Math.min(6, w / r.w, h / r.h)); return { z, x: r.x + r.w / 2 - (i.l + w / 2) / z, y: r.y + r.h / 2 - (i.t + h / 2) / z }; },
+    setView(v) { A.view = v; viewChanged(); },
     announce: m => channel && channel.postMessage(m), forget() { dirty = false; clearTimeout(timer); },
   });
 })(globalThis.AC = globalThis.AC || {});

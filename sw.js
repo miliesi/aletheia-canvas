@@ -1,7 +1,7 @@
 // Keeps a copy of the app so that it opens without internet. Online, the newest version always wins.
 const CACHE = 'aletheia-canvas';
 const FILES = ['./', 'style.css', 'manifest.webmanifest', 'assets/logo.png', 'assets/icon.png', 'assets/inter.woff2', 'assets/montserrat.woff2', 'assets/literata.woff2', 'assets/literata-italic.woff2', 'assets/playwrite-ro.woff2',
-  ...['geom', 'model', 'passage', 'mindmap', 'diagram', 'render', 'storage', 'templates', 'app', 'minimap', 'help', 'ui'].map(f => `js/${f}.js`)];
+  ...['geom', 'model', 'passage', 'mindmap', 'diagram', 'render', 'storage', 'templates', 'qr', 'sync', 'link', 'session', 'app', 'minimap', 'help', 'ui', 'live'].map(f => `js/${f}.js`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

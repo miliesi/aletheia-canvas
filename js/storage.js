@@ -23,8 +23,10 @@
     boards: () => run('boards', 'readonly', s => s.getAll()),
     board: id => run('boards', 'readonly', s => s.get(id)),
     saveBoard: b => run('boards', 'readwrite', s => s.put(b)),
-    image: id => run('images', 'readonly', s => s.get(id)).then(r => r && r.src),
-    saveImage: (id, src) => run('images', 'readwrite', s => s.put({ id, src })),
+    // Pictures of a session that leaves no copies: a Map while it lasts, otherwise null.
+    temp: null,
+    image: async id => (S.temp && S.temp.get(id)) || run('images', 'readonly', s => s.get(id)).then(r => r && r.src),
+    saveImage: async (id, src) => S.temp ? void S.temp.set(id, src) : run('images', 'readwrite', s => s.put({ id, src })),
     async deleteBoard(id) {
       await run('boards', 'readwrite', s => s.delete(id));
       const used = new Set((await S.boards()).flatMap(b => b.els.filter(e => e.type === 'image').map(e => e.img)));
@@ -37,7 +39,7 @@
   async function toFile(boards) {
     const images = {};
     for (const b of boards) for (const e of b.els) if (e.type === 'image' && !images[e.img]) { const s = await S.image(e.img); if (s) images[e.img] = s; }
-    return JSON.stringify({ app: 'aletheia-canvas', version: 1, saved: new Date().toISOString(), boards, images });
+    return JSON.stringify({ app: 'aletheia-canvas', version: 1, saved: new Date().toISOString(), boards: boards.map(({ seen, left, temp, ...b }) => b), images });
   }
   function fromFile(text) {
     let d;
