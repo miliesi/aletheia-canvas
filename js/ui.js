@@ -104,7 +104,7 @@
   function room() { const gap = 12, top = gap + safe('--safe-t'), W = innerWidth, H = innerHeight, under = gap + safe('--safe-b') + (dock.edge === 'left' || dock.edge === 'right' ? 64 : 0); return { top, gap, W, H, roomW: W - 2 * gap, roomH: H - top - under }; }
   function placeTools() {
     const flat = dock.edge === 'top' || dock.edge === 'bottom', b = document.body;
-    b.dataset.dock = dock.edge; bar.classList.toggle('flat', flat); bar.classList.toggle('folded', !dock.open); bar.classList.remove('compact');
+    b.dataset.dock = dock.edge; bar.classList.toggle('flat', flat); bar.classList.toggle('folded', !dock.open); bar.classList.remove('compact', 'snug', 'two');
     fold.setAttribute('aria-expanded', dock.open); fold.title = dock.open ? 'Închide uneltele' : 'Deschide uneltele'; fold.setAttribute('aria-label', fold.title);
     const kit = $('easel-box');
     if (A.phone) { kit.style.cssText = mapBox.style.cssText = ''; return; }
@@ -113,6 +113,13 @@
     bar.style.left = gap + 'px'; bar.style.top = top + 'px'; if (paletteOpen) palette.style.left = gap + 'px';
     bar.style.maxWidth = roomW + 'px'; bar.style.maxHeight = roomH + 'px';
     if (!flat && bar.scrollHeight > bar.clientHeight + 1) bar.classList.add('compact');
+    // Where one row is too long, the buttons get a little narrower; below 36 px they go into two even rows instead.
+    const wraps = () => more.offsetTop > bar.firstChild.offsetTop + 20;
+    if (flat && dock.open && wraps()) {
+      const tools = bar.querySelectorAll(':scope > button').length, lines = bar.querySelectorAll(':scope > i').length, w = Math.min(40, Math.floor((roomW - 52 - 3 * lines) / tools));
+      if (w >= 36) { bar.classList.add('snug'); bar.style.setProperty('--tool', w + 'px'); }
+      if (w < 36 || wraps()) { bar.classList.remove('snug'); bar.classList.add('two'); }
+    }
     const r = bar.getBoundingClientRect(), x = flat ? gap + dock.at * (roomW - r.width) : dock.edge === 'left' ? gap : W - gap - r.width;
     const y = flat ? (dock.edge === 'top' ? top : top + roomH - r.height) : top + dock.at * (roomH - r.height);
     bar.style.left = Math.round(x) + 'px'; bar.style.top = Math.round(y) + 'px';

@@ -42,6 +42,7 @@ Stabilit prin grilling și confirmat de utilizator.
 - Fără bară de jos (cerut 2026-12-28): acțiunile selecției (`actions` în `ui.js`) sunt prima secțiune din paletă. Elementul `#panel` nu mai există.
 - Colțul din stânga jos (`.corner`): paleta, apoi anulează și refă, apoi zoomul (îngust), apoi harta. În dreapta jos stă singur ajutorul „?” (`#help-corner`). Fiecare colț urcă atunci când bara de unelte trece peste el.
 - În bara de unelte, textul biblic și diagramele biblice formează un grup separat, la capăt.
+- Bara de unelte orizontală nu lasă niciodată butoane rămase pe al doilea rând (cerut după proba pe iPad): se îngustează până la 36 px pe buton (`snug`), iar sub atât trece pe două rânduri egale (`two`).
 - Harta mică (`js/minimap.js`, buton separat după zoom): tragerea mută vederea, atingerea unui element îl selectează și îl aduce în mijloc. Pe telefon doar mută vederea.
 - Ajutorul (`js/help.js`, butonul „?”) are capitole și căutare fără diacritice. Uneltele și tastele lor vin din `TOOLS`. Când se schimbă o funcție, se schimbă și textul ei de aici.
 

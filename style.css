@@ -70,6 +70,8 @@ button:disabled { opacity: .38; cursor: default; }
 .grip { cursor: grab; touch-action: none !important; } .tools.moving .grip { cursor: grabbing; color: #a87a1d; }
 .fold svg { transition: transform .15s; } .fold[aria-expanded=false] svg { transform: rotate(-90deg); }
 .tools.flat { flex-direction: row; flex-wrap: wrap; justify-content: center; } .tools.flat i { width: 1px; height: 26px; margin: 0 3px; }
+.tools.snug { gap: 0; flex-wrap: nowrap; } .tools.snug > button { width: var(--tool, 40px); } .tools.snug i { margin: 0 1px; } .tools.snug small { right: 2px; }
+.tools.two { max-width: 506px !important; } .tools.two i:nth-of-type(3) { flex-basis: 100%; height: 0; margin: 0; }
 .tools.compact { display: grid; grid-template-columns: 40px 40px; justify-items: center; } .tools.compact i { display: none; } .tools.compact .tools-head { grid-column: 1 / -1; }
 .tools.folded > :not(.tools-head):not([aria-pressed=true]), .tools.folded > [data-tool=keep] { display: none; }
 .opens[aria-expanded=true] { background: var(--cream); box-shadow: inset 0 0 0 1.5px var(--gold); }
