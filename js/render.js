@@ -243,17 +243,22 @@
     });
   }
 
-  // The names of those who wrote, in the margin, at the first row of every line. On a map they stand under the branch.
+  // The names of those who wrote, at the first row of every line: right beside the text when all of them have room
+  // inside the card or shape, otherwise in the margin. On a map they stand under the branch.
   const WHO = '#8a6212';
   function drawWho(ctx, el, t) {
-    const name = (text, x, y, w, align) => drawText(ctx, { text }, { x, y, w, h: 16, fs: 12.5, weight: 600, align, mid: true, color: WHO });
+    const name = (text, x, y, w, align, color = WHO) => drawText(ctx, { text }, { x, y, w, h: 16, fs: 12.5, weight: 600, align, mid: true, color });
     if (el.type === 'node') { const w = Math.max(el.w, 260); name([...new Set(el.who.flat())].join(', '), (el.w - w) / 2, el.h + 2, w, 'center'); return; }
     const m = layoutText(el.text, t.fs, t.weight, el.italic, t.w, t.fam);
+    const free = t.align === 'center' ? (t.w - m.w) / 2 : t.align === 'right' ? t.w - m.w : 0, wide = Math.max(...el.who.map(l => layoutText(l.join(', '), 12.5, 600, false, 600).w));
+    const inside = wide + 14 <= free, right = inside ? t.x + free - 12 : -10 - (el.type === 'shape' && el.stroke !== 'none' ? el.sw / 2 : 0);
     let y = t.y + (t.mid ? (t.h - m.h) / 2 : 0), line = 0, first = true;
+    if (inside) ctx.globalAlpha = 0.72 * alpha;
     m.lines.forEach((l, i) => {
-      if (first && el.who[line] && el.who[line].length) name(el.who[line].join(', '), -610, y + m.lh / 2 - 8, 600, 'right');
+      if (first && el.who[line] && el.who[line].length) name(el.who[line].join(', '), right - 600, y + m.lh / 2 - 8, 600, 'right', inside ? t.color : WHO);
       first = !!m.last[i]; if (first) line++; y += m.lh;
     });
+    ctx.globalAlpha = alpha;
   }
 
   function shapePath(ctx, el) {
