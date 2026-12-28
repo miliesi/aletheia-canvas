@@ -1,0 +1,1 @@
+{ "name": "Aletheia Canvas", "short_name": "Canvas", "lang": "ro", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#fbf7ee", "theme_color": "#0f1e33", "icons": [{ "src": "assets/icon.png", "sizes": "256x256", "type": "image/png" }] }

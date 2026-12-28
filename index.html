@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f1e33">
+<meta name="description" content="Canvas infinit pentru bisericile de casă și grupele de ucenicie Aletheia.">
+<title>Aletheia Canvas</title>
+<link rel="icon" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="board" aria-label="Tabla de lucru" data-tool="select"></canvas>
+<div id="editor-clip"><div id="editor"></div></div>
+
+<nav id="tools" class="bar tools" aria-label="Unelte"></nav>
+<div id="palette" class="bar palette" role="toolbar" aria-label="Unelte de diagramă" hidden></div>
+<button id="easel" class="easel" aria-controls="easel-box" aria-expanded="false"></button>
+<aside id="easel-box" class="bar style" aria-label="Paletă și meniu" hidden>
+  <div class="app-head">
+    <button id="boards-btn" class="brand" title="Tablele mele" aria-label="Tablele mele"><img src="assets/logo.png" alt="" width="34" height="34"></button>
+    <input id="title" aria-label="Numele tablei" maxlength="200" autocomplete="off" spellcheck="false">
+  </div>
+  <div class="app-row wide-only">
+    <button id="undo" class="icon" title="Anulează (⌘/Ctrl Z)" aria-label="Anulează"></button>
+    <button id="redo" class="icon" title="Refă (⇧ ⌘/Ctrl Z)" aria-label="Refă"></button>
+    <button id="save" class="primary" title="Salvează tabla ca fișier (⌘/Ctrl S)" aria-label="Salvează tabla ca fișier">Salvează</button>
+    <button id="menu-btn" class="icon" title="Meniu" aria-label="Meniu" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"></button>
+  </div>
+  <span id="status" role="status"></span>
+  <div id="easel-scroll" class="scroll">
+    <div id="menu" class="menu" role="menu" hidden></div>
+    <div id="style" hidden></div>
+  </div>
+</aside>
+<div id="tip" aria-hidden="true" hidden></div>
+<p id="hint" hidden></p>
+<div class="bar zoom" aria-label="Mărire">
+  <button id="zoom-out" class="icon" aria-label="Micșorează" title="Micșorează"></button>
+  <button id="zoom-value" title="Mărime reală">100%</button>
+  <button id="zoom-in" class="icon" aria-label="Mărește" title="Mărește"></button>
+  <button id="zoom-fit" class="icon" aria-label="Arată toată tabla" title="Arată toată tabla (⇧ 1)"></button>
+</div>
+<button id="phone-note" class="primary">Adaugă card</button>
+
+<dialog id="boards-dlg" aria-labelledby="boards-h">
+  <div class="dlg-head"><h2 id="boards-h">Tablele mele</h2><button class="icon close" aria-label="Închide"></button></div>
+  <h3>Tablă nouă</h3>
+  <div id="templates" class="templates"></div>
+  <h3>Salvate pe acest dispozitiv</h3>
+  <div id="boards" class="boards"></div>
+  <p class="note">Tablele stau doar în acest browser. Salvează-le și ca fișier, ca să nu le pierzi dacă se șterg datele browserului.</p>
+  <div class="row"><button id="open-file">Deschide fișier</button><button id="save-all">Salvează toate tablele</button></div>
+</dialog>
+
+<dialog id="passage-dlg" aria-labelledby="passage-h">
+  <form method="dialog">
+    <div class="dlg-head"><h2 id="passage-h">Text biblic</h2><button type="button" class="icon close" aria-label="Închide"></button></div>
+    <label>Referința <input id="passage-ref" placeholder="Iacov 5,13-16" maxlength="80" autocomplete="off"></label>
+    <label>Textul, lipit cu tot cu numerele versetelor <textarea id="passage-text" rows="8"></textarea></label>
+    <fieldset><legend>Împarte în blocuri</legend>
+      <label class="radio"><input type="radio" name="split" value="verses" checked> Pe versete</label>
+      <label class="radio"><input type="radio" name="split" value="sentences"> Pe propoziții</label>
+      <label class="radio"><input type="radio" name="split" value="words"> Pe cuvinte, pentru diagramă</label>
+    </fieldset>
+    <p id="passage-count" class="note" role="status"></p>
+    <div class="row end"><button type="button" class="close">Renunță</button><button type="submit" id="passage-add" class="primary">Pune pe tablă</button></div>
+  </form>
+</dialog>
+
+<dialog id="note-dlg" aria-labelledby="note-h">
+  <form method="dialog">
+    <div class="dlg-head"><h2 id="note-h">Adaugă card</h2><button type="button" class="icon close" aria-label="Închide"></button></div>
+    <label>Textul <textarea id="note-text" rows="4" maxlength="600"></textarea></label>
+    <div id="note-colors" class="swatches" role="radiogroup" aria-label="Culoarea"></div>
+    <label>Prenumele tău, dacă vrei să apară <input id="note-by" maxlength="40" autocomplete="off"></label>
+    <div class="row end"><button type="submit" class="primary">Pune pe tablă</button></div>
+  </form>
+</dialog>
+
+<dialog id="help-dlg" aria-labelledby="help-h">
+  <div class="dlg-head"><h2 id="help-h">Ajutor</h2><button class="icon close" aria-label="Închide"></button></div>
+  <div id="help"></div>
+</dialog>
+
+<dialog id="ask-dlg" aria-labelledby="ask-h">
+  <h2 id="ask-h"></h2><p id="ask-text"></p><div id="ask-buttons" class="row end"></div>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+<input type="file" id="image-input" accept="image/*" multiple hidden>
+<input type="file" id="file-input" accept=".json,application/json" hidden>
+
+<script src="js/geom.js"></script>
+<script src="js/model.js"></script>
+<script src="js/passage.js"></script>
+<script src="js/mindmap.js"></script>
+<script src="js/diagram.js"></script>
+<script src="js/render.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/app.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
