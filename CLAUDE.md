@@ -8,7 +8,7 @@ Stabilit prin grilling și confirmat de utilizator.
 
 - **La ce folosește**: brainstorming cu bilețele, scheme de texte biblice, hărți mentale și conceptuale.
 - **Cine**: utilizatorul conduce de pe laptop; uneori grupa lucrează independent. De obicei 10-15 persoane, uneori 25-40.
-- **Dispozitive**: editare pe laptop și tabletă. Pe telefon, la început, vizualizare și „Adaugă bilețel”; din 2026-12-28, pe ramura `telefon-editor`, telefonul este editor complet (cerut).
+- **Dispozitive**: editare pe laptop și tabletă. Pe telefon, la început, vizualizare și „Adaugă bilețel”; din 2026-12-28, telefonul este editor complet (cerut).
 - **Unelte**: bilețele, text, forme, săgeți, desen liber, imagini, hărți mentale, text biblic lipit manual și împărțit în blocuri, anulare, mai multe table, fișiere, export PNG.
 - **Săgeți**: se prind de conectorii elementelor și nu se desprind când elementul se mută, se redimensionează, se rotește sau își schimbă forma.
 - **Date**: tablele și imaginile stau doar pe dispozitivele participanților, niciodată pe GitHub. Codul este public.
@@ -46,7 +46,7 @@ Stabilit prin grilling și confirmat de utilizator.
 - Harta mică (`js/minimap.js`, buton separat după zoom): tragerea mută vederea, atingerea unui element îl selectează și îl aduce în mijloc.
 - Ajutorul (`js/help.js`, butonul „?”) are capitole și căutare fără diacritice. Uneltele și tastele lor vin din `TOOLS`. Când se schimbă o funcție, se schimbă și textul ei de aici.
 
-## Ramura `telefon-editor` (2026-12-28)
+## Telefonul ca editor (2026-12-28)
 
 - Telefonul poate face tot ce face tableta. `A.phone` mai înseamnă doar ecran mic, nu drepturi mai puține.
 - Sus: meniul, anulează și refă, toată tabla, harta, ajutorul. Jos, pe rânduri care se trag în lateral: uneltele, simbolurile, iar deasupra lor `#quick`, cu acțiunile selecției. `placePhone` din `ui.js` le așază.
@@ -54,8 +54,7 @@ Stabilit prin grilling și confirmat de utilizator.
 - Prima atingere selectează, abia apoi trasul mută elementul. Altfel, pe o tablă plină, orice deplasare ar muta ceva.
 - La scris, `closeUp` mărește și ține textul deasupra tastaturii, după `visualViewport`. „+ Ramură”, „+ Alături” și „+ Card” țin loc de Tab și Enter.
 - Butonul și fereastra „Adaugă card” cu prenume au fost scoase. Câmpul `by` rămâne în fișiere; etapa 2 va cere prenumele la intrare.
-- GitHub Pages publică numai `main`, deci ramura nu se vede la adresa publică.
-- Pe celălalt Mac: `git fetch`, apoi `git switch telefon-editor`. Nu se instalează nimic; tablele rămân pe fiecare dispozitiv și se mută prin fișierul salvat.
+- Făcut pe ramura `telefon-editor`, unită cu `main` și ștearsă în aceeași zi.
 
 ## Reguli de lucru
 
