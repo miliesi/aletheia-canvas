@@ -106,24 +106,27 @@
   // actions for the selection, one above the other. While writing, only the actions stay, above the keyboard.
   const quick = $('quick');
   let sheet = false;
-  function keyboard() { const v = window.visualViewport; const k = v ? Math.round(innerHeight - v.height - v.offsetTop) : 0; return A.editing && k > 80 ? k : 0; }
+  function keyboard() { const v = window.visualViewport; const k = v ? Math.round(innerHeight - v.height - v.offsetTop) : 0; return A.editing ? Math.max(0, k) : 0; }
   function placePhone() {
-    const kit = $('easel-box'), W = innerWidth, H = innerHeight, low = H < 430, kb = keyboard(), v = window.visualViewport;
+    const kit = $('easel-box'), W = innerWidth, H = innerHeight, low = H < 430, writing = !!A.editing, kb = keyboard(), v = window.visualViewport;
+    // Some browsers make the page itself shorter for the keyboard, others only cover it. So this goes by the writing.
+    document.body.classList.toggle('writing', writing);
     document.body.dataset.dock = 'bottom'; bar.classList.remove('folded', 'compact', 'snug', 'two'); bar.classList.add('flat'); palette.classList.add('flat');
     for (const n of [bar, palette, kit, mapBox]) n.style.cssText = '';
     for (const k of ['--drop', '--lift-l', '--lift-r']) document.body.style.removeProperty(k);
     more.setAttribute('aria-expanded', paletteOpen); palette.hidden = !paletteOpen; quick.hidden = !quick.childElementCount || (!kit.hidden && !A.editing);
-    let y = 8 + (kb || safe('--safe-b'));
-    for (const n of kb ? [quick] : [bar, palette, quick]) if (!n.hidden) { n.style.bottom = y + 'px'; y += n.offsetHeight + 6; }
+    let y = 8 + (kb || (writing ? 0 : safe('--safe-b')));
+    for (const n of writing ? [quick] : [bar, palette, quick]) if (!n.hidden) { n.style.bottom = y + 'px'; y += n.offsetHeight + 6; }
     const top = document.querySelector('.corner').getBoundingClientRect().bottom + 8;
     if (!kit.hidden) {
       if (low) { kit.style.top = kit.style.bottom = '8px'; kit.style.maxHeight = 'none'; }
       else { kit.style.bottom = y + 'px'; kit.style.maxHeight = Math.round(Math.min(H * 0.46, H - y - top)) + 'px'; y += kit.offsetHeight + 6; }
     }
-    A.toolInsets = { l: 14, t: (kb ? Math.max(8, v.offsetTop + 8) : top + 4), r: !kit.hidden && low ? kit.offsetWidth + 18 : 14, b: Math.min(y + 8, H - top - 90) };
+    A.toolInsets = { l: 14, t: (writing ? 8 + (v ? v.offsetTop : 0) + (v && v.offsetTop ? 0 : safe('--safe-t')) : top + 4), r: !kit.hidden && low ? kit.offsetWidth + 18 : 14, b: Math.min(y + 8, H - top - 90) };
   }
   // The keyboard comes up a moment after the text field opens, and tells only through the visible part of the page.
-  if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (A.phone) { placeTools(); if (keyboard()) A.closeUp(); } });
+  const refit = () => { if (A.phone && A.editing) { placeTools(); A.closeUp(); } };
+  if (window.visualViewport) for (const t of ['resize', 'scroll']) visualViewport.addEventListener(t, refit);
   function placeTools() {
     const flat = dock.edge === 'top' || dock.edge === 'bottom', b = document.body;
     b.dataset.dock = dock.edge; bar.classList.toggle('flat', flat); bar.classList.toggle('folded', !dock.open); bar.classList.remove('compact', 'snug', 'two');

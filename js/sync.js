@@ -29,7 +29,7 @@
     constructor({ board, show, host, els = [], mode = 'lead', seen = [] }) {
       this.board = board; this.show = show; this.host = !!host; this.mode = mode;
       this.base = new Map(AC.cleanElements(els).map(e => [e.id, e]));
-      this.pending = []; this.mine = []; this.merged = new Set(); this.seen = new Set(seen);
+      this.pending = []; this.mine = []; this.merged = new Set(); this.bent = new Set(); this.seen = new Set(seen);
     }
     local(patches) { const op = { oid: AC.uid() + AC.uid(), p: AC.clone(patches) }; this.pending.push(op); return op; }
     // An own change came back in order.
@@ -79,7 +79,8 @@
     // Brings the screen to base plus the own changes on the way, for these elements only.
     refresh(ids) {
       const b = this.board(), now = id => (b.tx && b.tx.has(id) ? b.tx.get(id) : b.els.get(id)) || null, want = new Map();
-      ids = new Set(ids);
+      // What was shown otherwise than it is, because of changes still on the way, is looked at again every time.
+      ids = new Set([...ids, ...this.bent]); this.bent.clear();
       // An element that comes back brings back the lines and branches that hang on it.
       const back = new Set([...ids].filter(id => !now(id) && this.base.has(id)));
       if (back.size) for (const e of this.base.values()) if (refers(e, back)) ids.add(e.id);
@@ -92,7 +93,7 @@
       const get = id => (want.has(id) ? want.get(id) : b.els.get(id)) || undefined;
       const lost = new Set([...want].filter(([id, e]) => !e && now(id)).map(([id]) => id));
       if (lost.size) for (const e of b.els.values()) if (!want.has(e.id) && refers(e, lost)) want.set(e.id, now(e.id) && AC.clone(now(e.id)));
-      for (const [id, e] of want) if (e) want.set(id, repair(e, get));
+      for (const [id, e] of want) if (e) { const f = repair(e, get); if (f !== e) { want.set(id, f); this.bent.add(id); } }
       const out = [];
       for (const [id, e] of want) {
         const was = now(id);

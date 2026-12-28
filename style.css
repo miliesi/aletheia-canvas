@@ -197,6 +197,8 @@ body.viewer .tools, body.viewer .palette, body.viewer .quick, body.viewer .steps
   .quick { z-index: 3; display: flex; align-items: center; gap: 2px; padding: 3px; } .quick[hidden] { display: none; }
   .quick button { flex: none; min-width: 44px; min-height: 42px; padding: 0 12px; font-size: 13px; white-space: nowrap; display: grid; place-items: center; } .quick svg { width: 20px; height: 20px; } .quick .done { background: var(--gold); color: var(--navy); font-weight: 600; } .quick button[aria-pressed=true] { background: var(--gold); color: var(--navy); }
   .corner { left: 8px; bottom: auto; top: calc(8px + var(--safe-t)); gap: 6px; } .corner .bar, #help-corner { padding: 2px; } .corner .bar .icon, #help-corner .icon { min-width: 38px; } .corner .bar svg, #help-corner svg { width: 20px; height: 20px; }
+  /* While writing, only the text and its own buttons stay. */
+  .writing :is(#tools, .palette, .corner, #help-corner, #live, #minimap) { visibility: hidden; }
   .easel { width: 46px; height: 46px; } .easel svg { width: 25px; height: 25px; } #help-corner { right: 8px; bottom: auto; top: calc(8px + var(--safe-t)); }
   .style { left: 8px; right: 8px; width: auto; z-index: 4; font-size: 13px; padding: 0 12px; }
   .style button, .style .kit > button { min-height: 38px; font-size: 13px; } .style .kit > button { min-width: 40px; } .style svg { width: 19px; height: 19px; }

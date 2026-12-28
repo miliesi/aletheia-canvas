@@ -79,3 +79,11 @@ test('several people write in one list at once: nothing is lost and all see the 
     const texts = ps.map(p => p.board.get('a').text); assert.equal(new Set(texts).size, 1); for (const w of want) assert.ok(texts[0].includes(w), JSON.stringify(texts[0]));
   }
 });
+test('two branches hung on each other at once: everyone ends with the same map', () => {
+  const node = (id, parent) => ({ id, type: 'node', x: 0, y: 0, w: 110, h: 56, text: id, ord: 0, side: 1, color: '#0f1e33', ...(parent ? { parent } : {}) });
+  const els = [node('r'), node('a', 'r'), node('b', 'r')], host = side(true, els), g = side(false, els);
+  const first = host.edit('a', { parent: 'b' }), second = g.edit('b', { parent: 'a' });
+  host.sync.ack(first.oid); g.sync.remote(first, true); host.sync.remote(second, false); g.sync.ack(second.oid);
+  for (const id of ['a', 'b']) { assert.deepEqual(g.board.get(id), host.board.get(id)); assert.deepEqual(g.board.get(id), g.sync.base.get(id)); }
+  assert.equal(host.board.get('a').parent, 'b');
+});

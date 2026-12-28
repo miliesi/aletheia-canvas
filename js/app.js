@@ -35,6 +35,7 @@
     const r = canvas.getBoundingClientRect(), dpr = Math.min(3, devicePixelRatio || 1);
     W = r.width; H = r.height;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    if (A.phone && A.editing) A.closeUp();
     draw();
   }
   function zoomAt(sx, sy, factor) {
@@ -569,8 +570,11 @@
   }, { passive: false });
 
   // ---------- text editing ----------
-  // known: the text that both the board and the writing box had last. typed: something was written here.
-  let area = null, editNew = false, known = '', typed = false, sendTimer = 0;
+  // known: what was in the writing box when it was last joined with the board. typed: something was written here.
+  // A phone or tablet loses the key being pressed if the box changes under it. So what others write goes into the box
+  // only in a pause; until then the board has everything and the box only what is written here.
+  let area = null, editNew = false, known = '', typed = false, sendTimer = 0, keyAt = 0, calmTimer = 0;
+  const soft = matchMedia('(any-pointer: coarse)'), PAUSE = 450;
   function editBox(el) {
     if (el.type !== 'arrow') return { ...R.textBox(el, A.board), cx: el.x + el.w / 2, cy: el.y + el.h / 2, ew: el.w, eh: el.h, rot: el.rot || 0 };
     const m = G.arrowGeom(el, A.board.get).mid;
@@ -584,6 +588,7 @@
     area = document.createElement('textarea');
     area.value = known = el.text || ''; typed = false; area.spellcheck = false; area.setAttribute('aria-label', 'Textul elementului');
     area.addEventListener('input', onInput); area.addEventListener('keydown', onEditKey);
+    for (const t of ['keydown', 'beforeinput']) area.addEventListener(t, () => { keyAt = performance.now(); });
     const box = area; area.addEventListener('compositionstart', () => { box.composing = true; }); area.addEventListener('compositionend', () => { box.composing = false; if (area === box) onInput(); });
     // The style palette may have opened over the element: bring it out if there is room.
     if (!isNew) { const i = insets(), b = G.bounds(el, A.board.get); if (b.w * A.view.z < W - i.l - i.r && b.h * A.view.z < H - i.t - i.b) fitIfHidden(id); }
@@ -593,10 +598,19 @@
     if (!isNew && (A.onpatches || known.includes('\n'))) area.setSelectionRange(known.length, known.length); else area.select();
     draw(); A.onchange();
   }
-  // On a phone the text being written must be large enough to read and stay above the keyboard.
-  function closeUp(el) {
-    const t = editBox(el), i = insets(), w = W - i.l - i.r, h = Math.max(60, H - i.t - i.b), z = Math.min(6, Math.max(A.view.z, Math.min(16 / t.fs, w / Math.max(60, t.w))));
-    A.view = { z, x: t.cx - (i.l + w / 2) / z, y: t.cy - (i.t + h / 2) / z }; viewChanged();
+  // On a phone the text being written must be large enough to read, and the line of the cursor stays above the keyboard.
+  // calm: only when that line is not in view.
+  function closeUp(el, calm) {
+    const t = editBox(el), i = insets(), w = W - i.l - i.r, h = Math.max(40, H - i.t - i.b), least = Math.min(16 / t.fs, w / Math.max(60, t.w));
+    const z = calm ? A.view.z : Math.min(6, Math.max(least, Math.min(A.view.z, w / Math.max(60, t.w)))), growing = el.type === 'text' && !el.wfix;
+    const size = s => R.layoutText(s || ' ', t.fs, t.weight, el.italic, growing ? 640 : el.type === 'node' ? t.max : t.w, t.fam);
+    const all = size(area ? area.value : el.text), m = size(area ? area.value.slice(0, area.selectionEnd) + '|' : el.text), th = Math.max(all.lh, all.h);
+    // The bottom of the cursor's line, from the middle of the element.
+    const line = t.y + (t.mid ? (t.h - th) / 2 : 0) - t.eh / 2 + Math.max(m.lh, m.h), y = t.cy + line, top = i.t + 4, low = i.t + h - 6;
+    if (calm) { const at = (y - A.view.y) * z; if (at - m.lh * z >= top && at <= low) return; }
+    let vy = t.cy - (i.t + h / 2) / z;
+    if (th * z > h - 10 || calm) vy = Math.min(Math.max(vy, y - low / z), y - (m.lh * z + top) / z);
+    A.view = { z, x: calm ? A.view.x : t.cx - (i.l + w / 2) / z, y: vy }; viewChanged();
   }
   function placeEditor() {
     const el = A.board.get(A.editing);
@@ -619,23 +633,27 @@
   function onInput() {
     const el = A.board.get(A.editing);
     if (!el) return closeEditor();
-    // While a letter is being composed, the box must not change under it; what others wrote is joined right after.
-    if (area.composing && (el.text || '') !== known) return;
-    typed = typed || area.value !== known;
-    adopt(el); A.board.edit(el.id, { text: area.value }); known = area.value; refit(el); draw();
+    keyAt = performance.now(); typed = typed || area.value !== known;
+    A.board.edit(el.id, { text: joined(el) }); known = area.value; adopt(el); refit(el); if (A.phone) closeUp(el, true); draw();
     if (A.onpatches && !sendTimer) sendTimer = setTimeout(sendText, 400);
   }
+  // The text of the board with what was written in the box since the last time.
+  const joined = el => AC.mergeText(known, area.value, el.text || '');
   // Brings into the box what others wrote in the same text, keeping the place of the cursor.
   function adopt(el) {
-    const has = el.text || '', mine = area.value;
-    if (has === known) return;
-    const next = AC.mergeText(known, mine, has); known = has;
+    const mine = area.value, next = joined(el), wait = area.composing ? PAUSE : soft.matches ? keyAt + PAUSE - performance.now() : 0;
+    clearTimeout(calmTimer);
     if (next === mine) return;
+    if (wait > 0) { calmTimer = setTimeout(() => { const e = A.editing && area && A.board.get(A.editing); if (e) { adopt(e); placeEditor(); draw(); } }, wait + 10); return; }
+    // Written here but not yet on the board: `known` moves on only together with it.
+    if (mine !== known) A.board.edit(el.id, { text: next });
+    known = next;
     let p = 0, q = 0; const n = Math.min(mine.length, next.length);
     while (p < n && mine[p] === next[p]) p++;
     while (q < n - p && mine[mine.length - 1 - q] === next[next.length - 1 - q]) q++;
-    const move = c => (c <= p ? c : c >= mine.length - q ? c + next.length - mine.length : Math.min(c, next.length - q)), a = move(area.selectionStart), b = move(area.selectionEnd);
-    area.value = next; area.setSelectionRange(a, b);
+    // Only the part that differs. Setting the whole value makes Safari on a phone drop the key being pressed.
+    area.setRangeText(next.slice(p, next.length - q), p, mine.length - q, 'preserve');
+    if (A.phone) closeUp(el, true);
   }
   // In a live session the others see the text while it is being written.
   function sendText() {
@@ -667,9 +685,9 @@
   function closeEditor() {
     if (!A.editing) return;
     const el = A.board.get(A.editing);
-    clearTimeout(sendTimer); sendTimer = 0;
-    if (el) { typed = typed || area.value !== known; adopt(el); }
-    const value = area.value.replace(/\s+$/, '');
+    clearTimeout(sendTimer); clearTimeout(calmTimer); sendTimer = 0;
+    typed = typed || area.value !== known;
+    const value = (el ? joined(el) : area.value).replace(/\s+$/, '');
     A.editing = null; area.remove(); area = null;
     if (el) {
       if (!value && (el.type === 'text' || (el.type === 'node' && editNew && (el.parent || !M.kids(A.board, el.id).length)))) {
@@ -747,7 +765,8 @@
     if (el.pid) for (const b of [...A.board.els.values()]) if (b.id !== id && b.pid === el.pid && !b.lock && b.y >= bottom - 2 && b.x < el.x + el.w && b.x + b.w > el.x) A.board.edit(b.id, { y: b.y + d });
   }
   function splitBlock(pos) {
-    const el = A.board.get(A.editing), head = area.value.slice(0, pos).trim(), tail = area.value.slice(pos).trim();
+    const el = A.board.get(A.editing); if (joined(el) !== area.value) return;
+    const head = area.value.slice(0, pos).trim(), tail = area.value.slice(pos).trim();
     if (!head || !tail) return;
     const pid = el.pid || AC.uid();
     if (!el.pid) A.board.edit(el.id, { pid });
@@ -1047,7 +1066,7 @@
   // Changes made elsewhere: in another tab or by someone in the session.
   function receive(patches) {
     A.board.apply(patches); A.sel = new Set([...A.sel].filter(A.board.get));
-    if (A.editing) { const el = A.board.get(A.editing); if (!el) closeEditor(); else { if (!area.composing) adopt(el); placeEditor(); } }
+    if (A.editing) { const el = A.board.get(A.editing); if (!el) closeEditor(); else { adopt(el); placeEditor(); } }
     draw(); A.onchange();
   }
   // Two people may add a branch in the same place; the leader's device then arranges the map again.
