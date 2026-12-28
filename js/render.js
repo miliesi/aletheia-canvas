@@ -243,6 +243,19 @@
     });
   }
 
+  // The names of those who wrote, in the margin, at the first row of every line. On a map they stand under the branch.
+  const WHO = '#8a6212';
+  function drawWho(ctx, el, t) {
+    const name = (text, x, y, w, align) => drawText(ctx, { text }, { x, y, w, h: 16, fs: 12.5, weight: 600, align, mid: true, color: WHO });
+    if (el.type === 'node') { const w = Math.max(el.w, 260); name([...new Set(el.who.flat())].join(', '), (el.w - w) / 2, el.h + 2, w, 'center'); return; }
+    const m = layoutText(el.text, t.fs, t.weight, el.italic, t.w, t.fam);
+    let y = t.y + (t.mid ? (t.h - m.h) / 2 : 0), line = 0, first = true;
+    m.lines.forEach((l, i) => {
+      if (first && el.who[line] && el.who[line].length) name(el.who[line].join(', '), -610, y + m.lh / 2 - 8, 600, 'right');
+      first = !!m.last[i]; if (first) line++; y += m.lh;
+    });
+  }
+
   function shapePath(ctx, el) {
     ctx.beginPath();
     if (el.kind === 'ellipse') { ctx.ellipse(el.w / 2, el.h / 2, el.w / 2, el.h / 2, 0, 0, Math.PI * 2); return; }
@@ -376,6 +389,7 @@
       }
     }
     if (t && env.editing !== el.id) drawText(ctx, el, t);
+    if (t && env.who && el.who && el.text) drawWho(ctx, el, t);
     ctx.restore();
   }
 
@@ -386,7 +400,7 @@
       if (area) {
         let b = G.bounds(el, board.get);
         if (el.type === 'node' && el.parent && board.get(el.parent)) b = G.union([b, G.bounds(board.get(el.parent), board.get)]);
-        const p = 40 + (el.sw || 0);
+        const p = (env.who && el.who ? 610 : 40) + (el.sw || 0);
         if (!G.overlaps({ x: b.x - p, y: b.y - p, w: b.w + 2 * p, h: b.h + 2 * p }, area)) continue;
       }
       drawElement(ctx, el, env);

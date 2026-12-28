@@ -34,6 +34,7 @@
 </div>
 <div class="bar">
   <button id="zoom-map" class="icon" aria-label="Harta tablei" title="Harta tablei" aria-controls="minimap" aria-expanded="false"></button>
+  <button id="who-btn" class="icon" aria-label="Cine a scris" title="Cine a scris" aria-pressed="false" hidden></button>
 </div>
 </div>
 <div id="help-corner" class="bar">
@@ -90,6 +91,7 @@
     <p>Grupa intră în această tablă cu un cod QR sau cu un link. Tu alegi când conduci și când lucrează toți.</p>
     <label>Prenumele tău <input id="live-name" maxlength="40" autocomplete="given-name"></label>
     <label class="radio"><input type="checkbox" id="live-keep" checked> Participanții păstrează o copie a tablei pe dispozitivul lor</label>
+    <label class="radio"><input type="checkbox" id="live-names" checked> Pe tablă se vede cine a scris</label>
     <p class="note">Modificările trec criptate printr-un releu care nu le poate citi și nu le păstrează. Oricine are linkul poate intra cât timp sesiunea este deschisă.</p>
     <div class="row end"><button type="button" class="close">Renunță</button><button type="submit" class="primary">Pornește sesiunea</button></div>
   </form>

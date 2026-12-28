@@ -8,10 +8,10 @@
 
   class Session {
     // on: change(), view(rect), title(text), touched(ids), loaded(), image(id, src), has(id), picture(id), stop(why)
-    constructor({ url, room, key, secret, keep, name, pid, board, show, els, mode, seen, title, on }) {
+    constructor({ url, room, key, secret, keep, name, pid, board, show, els, mode, seen, title, anon, on }) {
       Object.assign(this, { room, key, secret, keep, name, on, pid: pid || AC.uid(), title: title || '' });
       this.host = !!secret; this.status = 'connecting'; this.ids = new Set(); this.names = new Map(); this.sent = new Map(); this.buffer = []; this.seq = 0; this.rect = null; this.want = new Set(); this.asked = new Map(); this.given = new Set();
-      this.sync = new AC.Sync({ board, show, host: this.host, els, mode, seen }); this.wished = this.sync.mode;
+      this.sync = new AC.Sync({ board, show, host: this.host, els, mode, seen, anon }); this.wished = this.sync.mode;
       this.link = new AC.Link({ url, room, key, secret, on: {
         open: m => this.open(m), message: (m, i) => this.message(m, i), ack: (n, seq) => this.ack(n, seq),
         join: m => { this.ids.add(m.id); if (this.host) this.greet(m.id); this.on.change(); },

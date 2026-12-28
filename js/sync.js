@@ -26,7 +26,8 @@
 
   class Sync {
     // board: () => the Board on screen. show(patches): puts changes on it. host: this is the leader.
-    constructor({ board, show, host, els = [], mode = 'lead', seen = [] }) {
+    constructor({ board, show, host, els = [], mode = 'lead', seen = [], anon }) {
+      this.anon = !!anon; // nobody's name is put on what is added
       this.board = board; this.show = show; this.host = !!host; this.mode = mode;
       this.base = new Map(AC.cleanElements(els).map(e => [e.id, e]));
       this.pending = []; this.mine = []; this.merged = new Set(); this.bent = new Set(); this.seen = new Set(seen);
@@ -65,10 +66,12 @@
         if (p.del) { if (map.delete(p.id)) gone.add(p.id); continue; }
         const raw = p.el && typeof p.el === 'object' ? { ...p.el, id: p.id } : cur && p.set && typeof p.set === 'object' ? { ...cur } : null;
         if (!raw || (!cur && map.size >= MAX)) continue;
-        if (p.el) { if (!trusted) delete raw.lock; } else {
-          for (const k of Object.keys(p.set)) { if (k === 'id' || k === 'type' || (k === 'lock' && !trusted)) continue; if (p.set[k] === null) delete raw[k]; else raw[k] = p.set[k]; }
+        if (p.el) { if (!trusted) delete raw.lock; if (this.anon) { delete raw.by; delete raw.who; } } else {
+          for (const k of Object.keys(p.set)) { if (k === 'id' || k === 'type' || k === 'who' || (k === 'lock' && !trusted) || (k === 'by' && this.anon)) continue; if (p.set[k] === null) delete raw[k]; else raw[k] = p.set[k]; }
+          const before = typeof cur.text === 'string' ? cur.text : '', to = typeof p.set.text === 'string' ? p.set.text.slice(0, 20000) : null;
           // Someone else wrote in the same text meanwhile: both stay.
           if (typeof p.set.text === 'string' && typeof p.was === 'string' && p.was.length <= 20000 && typeof cur.text === 'string' && cur.text !== p.was) { raw.text = AC.mergeText(p.was, p.set.text.slice(0, 20000), cur.text); this.merged.add(p.id); }
+          if (to !== null) raw.who = AC.joinWho(before, raw.text.slice(0, 20000), cur.who, to, this.anon ? undefined : AC.cleanWho(p.set.who, to));
         }
         const e = AC.cleanElement(raw);
         if (e) { map.set(p.id, e); gone.delete(p.id); }
@@ -105,9 +108,10 @@
       }
       if (out.length) this.show(out);
     }
-    snapshot() { return { els: [...this.base.values()], mode: this.mode, seen: [...this.seen] }; }
+    snapshot() { return { els: [...this.base.values()], mode: this.mode, seen: [...this.seen], anon: this.anon }; }
     // The leader's board replaces this one. Own changes that the leader has not seen wait to be sent again.
-    load({ els, mode, seen }) {
+    load({ els, mode, seen, anon }) {
+      this.anon = !!anon;
       const ids = new Set([...this.base.keys(), ...this.board().els.keys()]);
       this.base = new Map(AC.cleanElements(els).map(e => [e.id, e])); this.mode = mode === 'free' ? 'free' : 'lead';
       this.seen = new Set((Array.isArray(seen) ? seen : []).filter(s => typeof s === 'string').slice(-SEEN));

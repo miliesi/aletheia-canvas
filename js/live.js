@@ -30,13 +30,13 @@
         change: update, title: t => { A.meta.title = t; A.ontitle(t); A.markDirty(); },
         view: r => { if (follow && s.mode === 'lead') glide(r); },
         touched: ids => { if (s.host) A.relayout(ids, s.sync.merged); s.sync.merged.clear(); },
-        loaded() { A.meta.title = s.title || 'Sesiune live'; A.ontitle(A.meta.title); if (s.mode === 'lead' && s.rect && follow) glide(s.rect); else if (!me.entered) A.cmd.fitAll(); me.entered = true; },
+        loaded() { A.sign(s.sync.anon ? '' : me.name); A.meta.title = s.title || 'Sesiune live'; A.ontitle(A.meta.title); if (s.mode === 'lead' && s.rect && follow) glide(s.rect); else if (!me.entered) A.cmd.fitAll(); me.entered = true; },
         has: async id => !!await S.image(id).catch(() => null), picture: id => picture(id).catch(() => null),
         image: async (id, src) => { await S.saveImage(id, src); A.refreshImage(id); },
         stop: over,
       },
     });
-    A.author = me.name; A.onpatches = p => s && s.local(p); A.onrename = t => s && s.setTitle(t); A.onleave = leave;
+    A.sign(me.anon ? '' : me.name); A.onpatches = p => s && s.local(p); A.onrename = t => s && s.setTitle(t); A.onleave = leave;
     if (s.host) A.seen = () => [...s.sync.seen];
     $('title').readOnly = !s.host;
     s.start().catch(() => { toast('Sesiunea nu a putut porni. Reîncarcă pagina și încearcă din nou.'); close(); });
@@ -45,7 +45,7 @@
   }
   function close() {
     if (s) s.quit();
-    s = null; me = null; cancelAnimationFrame(gliding); A.onpatches = A.onrename = A.onleave = A.seen = null; A.author = ''; $('title').readOnly = false;
+    s = null; me = null; cancelAnimationFrame(gliding); A.onpatches = A.onrename = A.onleave = A.seen = null; A.sign(''); $('title').readOnly = false;
     if (release) { release(); release = null; }
     $('live-dlg').close(); update();
   }
@@ -55,7 +55,7 @@
   async function lead() {
     if (!await hold()) return toast('O sesiune este deja pornită în altă filă a acestui browser.');
     A.closeEditor(); await A.flush();
-    me = { ...await AC.live.newRoom(), keep: $('live-keep').checked, name: myName($('live-name').value.trim()), pid: AC.uid(), board: A.meta.id };
+    me = { ...await AC.live.newRoom(), keep: $('live-keep').checked, anon: !$('live-names').checked, name: myName($('live-name').value.trim()), pid: AC.uid(), board: A.meta.id };
     keep(localStorage, HOST, { ...me, at: Date.now(), mode: 'lead' });
     begin(A.record().els, 'lead', []); show();
   }
@@ -152,11 +152,11 @@
   function show() {
     const on = !!s && s.host; $('live-new').hidden = on; $('live-on').hidden = !on;
     if (s && !s.host) return toast('Ești deja într-o sesiune. Ieși din ea ca să pornești una nouă.');
-    if (!on) { $('live-name').value = myName(); $('live-keep').checked = true; }
+    if (!on) { $('live-name').value = myName(); $('live-keep').checked = $('live-names').checked = true; }
     else {
       const m = AC.qr(link()), k = 8, q = 4, c = $('live-qr'), g = c.getContext('2d'); c.width = c.height = (m.length + 2 * q) * k;
       g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#0f1e33'; m.forEach((r, y) => r.forEach((d, x) => d && g.fillRect((x + q) * k, (y + q) * k, k, k)));
-      $('live-share').hidden = !navigator.share; $('live-local').hidden = !AC.RELAY.startsWith('ws:'); $('live-kept').textContent = me.keep ? 'Participanții păstrează o copie a tablei.' : 'La participanți nu rămâne nicio copie. Capturile de ecran nu pot fi împiedicate.'; people();
+      $('live-share').hidden = !navigator.share; $('live-local').hidden = !AC.RELAY.startsWith('ws:'); $('live-kept').textContent = me.keep ? 'Participanții păstrează o copie a tablei.' : 'La participanți nu rămâne nicio copie. Capturile de ecran nu pot fi împiedicate.'; if (me.anon) $('live-kept').textContent += ' Pe tablă nu apar numele celor care scriu.'; people();
     }
     if (!$('live-dlg').open) $('live-dlg').showModal();
   }
@@ -174,7 +174,7 @@
     history.replaceState(null, '', location.pathname + location.search);
     if (!AC.RELAY || !(globalThis.crypto && crypto.subtle)) { toast('Sesiunile live nu sunt disponibile aici.'); return true; }
     if (s && s.room === inv.room) return true;
-    $('join-name').value = myName(); $('join-note').textContent = inv.keep ? 'Tabla rămâne și pe acest dispozitiv. O poți șterge la sfârșit.' : 'Din această sesiune nu rămâne nicio copie pe acest dispozitiv.';
+    $('join-name').value = myName(); $('join-note').textContent = inv.keep ? 'Tabla rămâne și pe acest dispozitiv. O poți șterge la sfârșit.' : 'Din această sesiune nu rămâne nicio copie pe acest dispozitiv.'; $('join-note').textContent += ' Prenumele poate apărea lângă ce scrii.';
     $('join-dlg').querySelector('form').onsubmit = async e => { const name = $('join-name').value.trim(); if (!name) { e.preventDefault(); return; } if (A.onleave && !await A.onleave()) return; enter(inv, myName(name), AC.uid()).catch(() => toast('Nu am putut intra în sesiune. Deschide din nou linkul.')); };
     $('join-dlg').showModal(); $('join-name').focus(); return true;
   }

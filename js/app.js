@@ -22,6 +22,8 @@
     editing: null, NOTE_COLORS, INKS, onchange: () => {}, onstatus: () => {}, onerror: () => {}, ontool: () => {}, onstrip: () => {}, onkey: () => false, onpaint: () => {},
     // During a live session: only watching, not the leader, the first name for new cards.
     readonly: false, guest: false, author: '',
+    // The name for new cards and written lines; none in a session without names.
+    sign(name) { A.author = A.board.author = name; }, showWho: false,
     get phone() { return phoneQuery.matches; },
   };
   phoneQuery.addEventListener('change', () => { closeEditor(); select([]); setTool('select'); });
@@ -55,6 +57,8 @@
   const insets = () => A.toolInsets;
   function fit(ids, maxZoom = 1.25) {
     const b = R.sceneBox(A.board, ids && [...ids].map(A.board.get).filter(Boolean)), i = insets();
+    // Room for the names in the margin.
+    if (b && A.showWho) { b.x -= 110; b.w += 110; }
     const w = Math.max(50, W - i.l - i.r), h = Math.max(50, H - i.t - i.b);
     if (!b) A.view = { x: -(i.l + w / 2), y: -(i.t + h / 2), z: 1 };
     else {
@@ -114,7 +118,7 @@
     const ox = ((-x * z) % s + s) % s, oy = ((-y * z) % s + s) % s, d = 1.6;
     for (let gx = ox; gx < W; gx += s) for (let gy = oy; gy < H; gy += s) ctx.fillRect(gx - d / 2, gy - d / 2, d, d);
     ctx.setTransform(dpr * z, 0, 0, dpr * z, -x * z * dpr, -y * z * dpr);
-    R.drawScene(ctx, A.board, { image, editing: A.editing, scale: z * dpr }, { x, y, w: W / z, h: H / z });
+    R.drawScene(ctx, A.board, { image, editing: A.editing, scale: z * dpr, who: A.showWho }, { x, y, w: W / z, h: H / z });
     if (drag && drag.type === 'pen') R.drawPen(ctx, drag.pts, A.style.pen.color, A.style.pen.sw, A.style.pen.hl, A.style.pen.op);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     overlay();
@@ -584,7 +588,7 @@
     if (A.editing) closeEditor();
     const el = A.board.get(id);
     if (!el || !EDIT.has(el.type) || A.readonly) return;
-    A.editing = id; editNew = !!isNew; A.sel = new Set([id]); A.board.run = {}; A.board.begin();
+    A.editing = id; editNew = !!isNew; A.sel = new Set([id]); A.board.run = { id }; A.board.begin();
     area = document.createElement('textarea');
     area.value = known = el.text || ''; typed = false; area.spellcheck = false; area.setAttribute('aria-label', 'Textul elementului');
     area.addEventListener('input', onInput); area.addEventListener('keydown', onEditKey);
@@ -648,18 +652,19 @@
     // Written here but not yet on the board: `known` moves on only together with it.
     if (mine !== known) A.board.edit(el.id, { text: next });
     known = next;
-    let p = 0, q = 0; const n = Math.min(mine.length, next.length);
-    while (p < n && mine[p] === next[p]) p++;
-    while (q < n - p && mine[mine.length - 1 - q] === next[next.length - 1 - q]) q++;
-    // Only the part that differs. Setting the whole value makes Safari on a phone drop the key being pressed.
-    area.setRangeText(next.slice(p, next.length - q), p, mine.length - q, 'preserve');
+    // Only the parts that differ, found by rows, so that the cursor stays in its own row. Setting the whole value
+    // makes Safari on a phone drop the key being pressed.
+    for (const [from, to, text] of AC.changes(mine, next).reverse()) area.setRangeText(text, from, to, 'preserve');
     if (A.phone) closeUp(el, true);
   }
   // In a live session the others see the text while it is being written.
   function sendText() {
     clearTimeout(sendTimer); sendTimer = 0;
     if (!A.editing || !area) return;
-    if (area.composing) { sendTimer = setTimeout(sendText, 400); return; }
+    // A row that is only "- " or "2. " waits for its first letters: two people often begin the same row at the same
+    // moment, and two rows that look the same cannot be told apart.
+    const at = area.selectionEnd, v = area.value, row = v.slice(v.lastIndexOf('\n', at - 1) + 1, at), few = (row.match(/\p{L}/gu) || []).length < 2;
+    if (area.composing || (few && at === area.selectionStart && performance.now() - keyAt < 3000)) { sendTimer = setTimeout(sendText, 400); return; }
     if (A.onpatches && area.value.trim()) A.board.commit();
   }
   function onEditKey(e) {
@@ -1102,6 +1107,7 @@
   // A page opened in the background hears from the observer only when it is shown, so measure at once.
   resizeCanvas();
   Object.assign(A, {
+    redraw: draw,
     // Brings a point of the board to the middle of the screen, or of the part that no bar covers.
     centerOn(p, free) { const z = A.view.z, i = free ? insets() : { l: 0, r: 0, t: 0, b: 0 }; A.view = { z, x: p.x - (i.l + W - i.r) / 2 / z, y: p.y - (i.t + H - i.b) / 2 / z }; viewChanged(); },
     reveal: id => fitIfHidden(id), showSel() { const l = chosen(); if (!l.length) return; const b = R.sceneBox(A.board, l), i = insets(), z = A.view.z; if (b.w * z > W - i.l - i.r || b.h * z > H - i.t - i.b) fit(A.sel, z); else if (b.x < A.view.x + i.l / z || b.y < A.view.y + i.t / z || b.x + b.w > A.view.x + (W - i.r) / z || b.y + b.h > A.view.y + (H - i.b) / z) A.centerOn({ x: b.x + b.w / 2, y: b.y + b.h / 2 }, true); }, closeUp() { const el = A.editing && A.board.get(A.editing); if (el) closeUp(el); }, draw, fit, select, setTool, change, chosen, one, addImage, addPassage, addWords, withZones, openBoard, newBoard, rename, flush, record, closeEditor, imagesReady, image, world, screen, toolOption(o) { Object.assign(A.options, o); A.onchange(); draw(); },

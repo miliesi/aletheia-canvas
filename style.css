@@ -38,7 +38,7 @@ button:disabled { opacity: .38; cursor: default; }
 #help-corner { z-index: 2; right: 12px; bottom: calc(14px + var(--lift-r, 0px) + var(--safe-b)); padding: 4px; }
 #minimap { z-index: 1; left: 12px; bottom: 74px; padding: 5px; background: #fffdf8; border: 1px solid var(--line); }
 #minimap canvas { display: block; width: 224px; height: 150px; border-radius: 9px; cursor: pointer; touch-action: none; }
-#zoom-map[aria-expanded=true] { background: var(--gold); color: var(--navy); }
+#zoom-map[aria-expanded=true], #who-btn[aria-pressed=true] { background: var(--gold); color: var(--navy); }
 .easel { position: relative; flex: none; width: 52px; height: 52px; padding: 0; display: grid; place-items: center; border-radius: 15px; background: var(--navy); color: var(--gold); box-shadow: var(--shadow); }
 .easel svg { width: 29px; height: 29px; } .easel:hover { background: var(--navy-2); } .easel[aria-expanded=true] { background: var(--gold); color: var(--navy); }
 .easel small { position: absolute; right: 5px; bottom: 3px; font-size: 11px; line-height: 1.1; color: var(--cream); } .easel[aria-expanded=true] small { color: var(--navy); }

@@ -24,7 +24,7 @@
     sidet: '<rect x="5" y="5" width="14" height="14" stroke-dasharray="1 3.600"/><path d="M5 5h14" stroke-width="3.400"/>', sider: '<rect x="5" y="5" width="14" height="14" stroke-dasharray="1 3.600"/><path d="M19 5v14" stroke-width="3.400"/>', sideb: '<rect x="5" y="5" width="14" height="14" stroke-dasharray="1 3.600"/><path d="M5 19h14" stroke-width="3.400"/>', sidel: '<rect x="5" y="5" width="14" height="14" stroke-dasharray="1 3.600"/><path d="M5 5v14" stroke-width="3.400"/>',
     up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>', tofront: '<path d="M5 4h14M12 20V8M7 13l5-5 5 5"/>', toback: '<path d="M5 20h14M12 4v12M7 11l5 5 5-5"/>',
     style: '<path d="M12 3.500c-5 0-9 3.700-9 8.500s3.800 8.500 8.300 8.500c1.500 0 2.200-1 1.900-2.200-.4-1.600.5-2.800 2.200-2.800H18c2 0 3-1.500 3-3.700 0-4.700-4-8.300-9-8.300z"/><g fill="currentColor" stroke="none"><circle cx="7.500" cy="11.500" r="1.400"/><circle cx="10.500" cy="7.700" r="1.400"/><circle cx="15" cy="7.900" r="1.400"/><circle cx="17.600" cy="11.300" r="1.400"/></g>', diagram: '<path d="M3 9h18M10 4v10M14 9l5 9M6 19h6"/>',
-    help: '<path d="M8.500 9a3.500 3.500 0 1 1 5.200 3.100c-1.100.6-1.700 1.300-1.700 2.700"/><path d="M12 18.600v.1" stroke-width="2.800"/>', map: '<path d="M3 6.500l6-2.500 6 2.500 6-2.500v13.500l-6 2.500-6-2.500-6 2.500zM9 4v13.500M15 6.500V20"/>', blank: '<rect x="4" y="4" width="16" height="16" rx="2"/>',
+    who: '<circle cx="6.500" cy="8" r="2.800"/><path d="M2 18.500c0-3 2-4.700 4.500-4.700s4.500 1.700 4.500 4.700M14 7h8M14 12h8M14 17h5"/>', help: '<path d="M8.500 9a3.500 3.500 0 1 1 5.200 3.100c-1.100.6-1.700 1.300-1.700 2.700"/><path d="M12 18.600v.1" stroke-width="2.800"/>', map: '<path d="M3 6.500l6-2.500 6 2.500 6-2.500v13.500l-6 2.500-6-2.500-6 2.500zM9 4v13.500M15 6.500V20"/>', blank: '<rect x="4" y="4" width="16" height="16" rx="2"/>',
   };
   const svg = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -225,7 +225,7 @@
   function showPalette(open) { paletteOpen = open; try { localStorage.setItem('palette', open ? '1' : '0'); } catch {} placeTools(); }
 
   const setIcon = (id, n) => { $(id).innerHTML = svg(n); };
-  for (const [id, n] of [['undo', 'undo'], ['redo', 'redo'], ['menu-btn', 'menu'], ['zoom-out', 'minus'], ['zoom-in', 'plus'], ['zoom-fit', 'fit'], ['zoom-map', 'map'], ['help-btn', 'help']]) setIcon(id, n);
+  for (const [id, n] of [['undo', 'undo'], ['redo', 'redo'], ['menu-btn', 'menu'], ['zoom-out', 'minus'], ['zoom-in', 'plus'], ['zoom-fit', 'fit'], ['zoom-map', 'map'], ['who-btn', 'who'], ['help-btn', 'help']]) setIcon(id, n);
   document.querySelectorAll('.icon.close').forEach(b => { b.innerHTML = svg('close'); });
   document.querySelectorAll('dialog .close').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
   document.querySelectorAll('dialog').forEach(d => d.addEventListener('pointerdown', e => { if (e.target === d && d.id !== 'ask-dlg' && d.id !== 'passage-dlg') { const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); } }));
@@ -441,7 +441,14 @@
     const said = A.readonly ? '' : !A.phone ? hint : !lone && !n && hint ? (hint.match(/[^.]+\./g) || []).filter(t => !/⇧|Tab|Spațiu|rotița/.test(t)).join('').trim() : '';
     $('hint').hidden = !said; $('hint').textContent = said || '';
   }
-  A.onchange = panel;
+  // The button for the names is there only when the board has some.
+  function whoButton() {
+    const b = $('who-btn'), some = [...A.board.els.values()].some(e => e.who);
+    if (!some && A.showWho) A.showWho = false;
+    b.setAttribute('aria-pressed', A.showWho); if (b.hidden === some) { b.hidden = !some; placeTools(); }
+  }
+  $('who-btn').onclick = () => { A.showWho = !A.showWho; whoButton(); A.redraw(); };
+  A.onchange = () => { panel(); whoButton(); };
   let lastTool = null;
   A.ontool = t => {
     // Another tool folds the menu, so its styles are in sight at once.

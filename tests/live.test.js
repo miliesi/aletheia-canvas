@@ -87,3 +87,41 @@ test('two branches hung on each other at once: everyone ends with the same map',
   for (const id of ['a', 'b']) { assert.deepEqual(g.board.get(id), host.board.get(id)); assert.deepEqual(g.board.get(id), g.sync.base.get(id)); }
   assert.equal(host.board.get('a').parent, 'b');
 });
+
+test('every line keeps the names of those who wrote it', () => {
+  const s = AC.signLines, A = ['Ana'], I = ['Ion'];
+  assert.deepEqual(s('', 'Lista\n1. pâine\n2. ', undefined, 'Ana'), [A, A]);
+  assert.deepEqual(s('Lista\n1. \n2. ', 'Lista\n1. \n2. vin', [A], 'Ion'), [A, [], I]);
+  assert.deepEqual(s('Rugăciune\nPost', 'Rugăciune zilnică\nPost', [A, I], 'Ion'), [['Ana', 'Ion'], I]);
+  assert.deepEqual(s('Pace și bucurie\nPost', 'Pace\n și bucurie\nPost', [A, I], 'Dan'), [A, A, I]);
+  assert.deepEqual(s('Unu\nDoi\nTrei', 'Unu\nTrei', [A, I, A], 'Dan'), [A, A]);
+  assert.deepEqual(s('Unu\nDoi', 'Zero\nUnu\nDoi', [A, I], ''), [[], A, I]);
+  assert.equal(s('fără', 'fără nume', undefined, ''), undefined);
+});
+test('names from the net are checked', () => {
+  const e = AC.cleanElement(note('n', { text: 'a\nb', who: [['x'.repeat(99), 5, 'Ion', 'Ion'], 'rău', ['Dan']] }));
+  assert.deepEqual(e.who, [['x'.repeat(40), 'Ion']]);
+  for (const who of [[], [[]], {}, 'x', [[''], null]]) assert.ok(!('who' in AC.cleanElement(note('n', { text: 'a\nb', who }))));
+});
+test('written at the same time, each line has its own name, and undo gives the names back', () => {
+  const els = [note('a', { text: 'Lista' })], h = side(true, els), g = side(false, els); h.board.author = 'Ana'; g.board.author = 'Ion';
+  const swap = (x, y) => { h.sync.ack(x.oid); g.sync.remote(x, true); h.sync.remote(y, false); g.sync.ack(y.oid); };
+  swap(h.edit('a', { text: 'Lista\npâine' }), g.edit('a', { text: 'Lista\nvin' }));
+  const all = p => p.board.get('a').text.split('\n').map((l, i) => l + ':' + ((p.board.get('a').who || [])[i] || []).join('+'));
+  assert.deepEqual(all(h), ['Lista:', 'pâine:Ana', 'vin:Ion']); assert.deepEqual(all(g), all(h));
+  const cut = h.edit('a', { text: 'Lista' }); h.sync.ack(cut.oid); g.sync.remote(cut, true); assert.deepEqual(all(g), ['Lista:']);
+  h.board.undo(); h.sync.ack(h.op.oid); g.sync.remote(h.op, true);
+  assert.deepEqual(all(h), ['Lista:', 'pâine:Ana', 'vin:Ion']); assert.deepEqual(all(g), all(h));
+});
+test('in a session without names nobody can put one on the board', () => {
+  const h = side(true, [note('a', { text: 'x' })]); h.sync.anon = true;
+  h.sync.remote({ oid: 'o1', p: [{ id: 'b', el: note('b', { text: 'y', by: 'Ion', who: [['Ion']] }) }, { id: 'a', set: { text: 'x\nz', who: [[], ['Ion']], by: 'Ion' }, was: 'x' }] }, false);
+  for (const id of ['a', 'b']) { const e = h.board.get(id); assert.ok(!('by' in e) && !('who' in e)); } assert.equal(h.board.get('a').text, 'x\nz');
+  assert.equal(h.sync.snapshot().anon, true);
+});
+test('a row deleted while others add rows that begin the same way takes nothing of theirs', () => {
+  const m = AC.mergeText;
+  assert.equal(m('L\n- vin', 'L', 'L\n- pâine\n- vin\n- miere'), 'L\n- pâine\n- miere');
+  assert.equal(m('L\n1.', 'L\n1. abc', 'L\n1. x\n2. y'), 'L\n1. x abc\n2. y');
+  assert.equal(m('x\ny', 'y', 'w\nx\ny'), 'w\ny'); assert.equal(m('x\ny', 'y', 'x\ny\nz'), 'y\nz');
+});
