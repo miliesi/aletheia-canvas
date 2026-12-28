@@ -176,7 +176,9 @@ label.radio input { width: 20px; height: 20px; accent-color: var(--navy); margin
 }
 .quick { display: none; }
 /* ---------- live session ---------- */
-.live { z-index: 2; right: 12px; bottom: calc(76px + var(--lift-r, 0px) + var(--safe-b)); display: flex; align-items: center; gap: 2px; padding: 4px; max-width: calc(100vw - 24px); } .live[hidden] { display: none; }
+/* In the row of the other buttons, beside the help. Above them only where the row is too short (.live-up). */
+.live { z-index: 2; right: calc(20px + var(--help-w, 50px)); bottom: calc(14px + var(--lift-r, 0px) + var(--safe-b)); min-height: var(--row-h, 50px); display: flex; align-items: center; gap: 2px; padding: 4px; max-width: calc(100vw - 24px); } .live[hidden] { display: none; }
+.live-up .live { right: 12px; bottom: calc(76px + var(--lift-r, 0px) + var(--safe-b)); }
 .live button { min-height: 38px; padding: 0 12px; white-space: nowrap; } .live span { padding: 0 10px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .live button[aria-pressed=true], .live .follow { background: var(--gold); color: var(--navy); font-weight: 600; } .live .who { display: flex; align-items: center; gap: 6px; } .live svg { width: 20px; height: 20px; }
 .live.off span, .live.off .who { color: #f0b9a8; }
@@ -206,7 +208,7 @@ body.viewer .tools, body.viewer .palette, body.viewer .quick, body.viewer .steps
   .style .look { min-height: 0; } .style #title, .style .kit input[type=text] { height: 38px; font-size: 14px; } .style h4 { font-size: 12px; }
   #minimap { left: auto; right: 8px; bottom: auto; top: calc(62px + var(--safe-t)); } #minimap canvas { width: 164px; height: 150px; }
   #hint { top: calc(62px + var(--safe-t)); max-width: calc(100vw - 32px); width: max-content; } #toast { bottom: 130px; width: max-content; }
-  .live { right: auto; left: 8px; bottom: auto; top: calc(62px + var(--safe-t)); max-width: calc(100vw - 16px); padding: 2px; } body.live-on #hint, body.live-on #minimap { top: calc(114px + var(--safe-t)); }
+  .live { right: auto; left: 8px; bottom: auto; top: calc(62px + var(--safe-t)); max-width: calc(100vw - 16px); min-height: 0; padding: 2px; } body.live-on #hint, body.live-on #minimap { top: calc(114px + var(--safe-t)); }
   dialog { padding: 18px 16px; } .help-body { flex-direction: column; gap: 10px; } #help-topics { width: auto; flex-direction: row; } #help-dlg #help-topics button { white-space: nowrap; min-height: 40px; }
 }
 @media (max-height: 429px) and (max-width: 600px), (max-height: 429px) and (pointer: coarse) { .style { left: auto; width: 300px; } }

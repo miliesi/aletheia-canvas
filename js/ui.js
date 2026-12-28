@@ -101,7 +101,7 @@
   bar.prepend(el('div', { className: 'tools-head' }, grip, fold));
   const KIT = 164, safe = n => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(n)) || 0;
   // Where the tools may lie. On the left they stop above the easel.
-  function room() { const gap = 12, top = gap + safe('--safe-t'), W = innerWidth, H = innerHeight, under = gap + safe('--safe-b') + (dock.edge === 'left' || dock.edge === 'right' ? 64 : 0) + (dock.edge === 'right' && $('live') && !$('live').hidden ? 56 : 0); return { top, gap, W, H, roomW: W - 2 * gap, roomH: H - top - under }; }
+  function room() { const gap = 12, top = gap + safe('--safe-t'), W = innerWidth, H = innerHeight, under = gap + safe('--safe-b') + (dock.edge === 'left' || dock.edge === 'right' ? 64 : 0) + (dock.edge === 'right' && document.body.classList.contains('live-up') ? 56 : 0); return { top, gap, W, H, roomW: W - 2 * gap, roomH: H - top - under }; }
   // On a phone everything about the tools is at the bottom, in reach of the thumb: the tools, the symbols and the
   // actions for the selection, one above the other. While writing, only the actions stay, above the keyboard.
   const quick = $('quick');
@@ -132,10 +132,17 @@
     b.dataset.dock = dock.edge; bar.classList.toggle('flat', flat); bar.classList.toggle('folded', !dock.open); bar.classList.remove('compact', 'snug', 'two');
     fold.setAttribute('aria-expanded', dock.open); fold.title = dock.open ? 'Închide uneltele' : 'Deschide uneltele'; fold.setAttribute('aria-label', fold.title);
     const kit = $('easel-box');
+    b.classList.remove('live-up');
     if (A.phone) return placePhone();
+    // The bar of the live session stands between the buttons on the left and the help, where it has room.
+    const live = $('live'), help = $('help-corner'), session = !live.hidden;
+    b.style.setProperty('--help-w', help.offsetWidth + 'px'); b.style.setProperty('--row-h', help.offsetHeight + 'px');
+    const liveUp = session && document.querySelector('.corner').offsetWidth + live.offsetWidth + help.offsetWidth + 24 + 16 > innerWidth;
+    b.classList.toggle('live-up', liveUp);
     // Watching a session: no tools on the screen, so the whole of it is free.
     if (A.readonly) { quick.hidden = true; for (const n of [kit, mapBox]) n.style.cssText = ''; for (const k of ['--drop', '--lift-l', '--lift-r']) b.style.removeProperty(k); A.toolInsets = { l: 24, t: 24, r: 24, b: 84 }; return; }
-    quick.hidden = true; quick.style.bottom = '';
+    // Nothing stays from the places they had at the width of a phone.
+    quick.hidden = true; quick.style.bottom = bar.style.bottom = palette.style.bottom = '';
     const { top, gap, W, H, roomW, roomH } = room();
     // Measured from the corner, because a bar near the right edge would wrap too early.
     bar.style.left = gap + 'px'; bar.style.top = top + 'px'; if (paletteOpen) palette.style.left = gap + 'px';
@@ -164,7 +171,7 @@
     const corner = document.querySelector('.corner'), size = corner.offsetWidth, on = !kit.hidden, over = dock.edge === 'bottom' && Math.min(x, paletteOpen ? palette.getBoundingClientRect().left : x) < gap + size + 8;
     b.style.setProperty('--lift-l', over ? r.height + side + 10 + 'px' : '0px');
     // The help button, in the other corner, does the same.
-    const end = Math.max(x + r.width, paletteOpen ? palette.getBoundingClientRect().right : 0), overR = dock.edge === 'bottom' && end > W - gap - $('help-corner').offsetWidth - 8;
+    const end = Math.max(x + r.width, paletteOpen ? palette.getBoundingClientRect().right : 0), overR = dock.edge === 'bottom' && end > W - gap - help.offsetWidth - 8 - (session && !liveUp ? live.offsetWidth + 8 : 0);
     b.style.setProperty('--lift-r', overR ? r.height + side + 10 + 'px' : '0px');
     // The menu of the easel opens upwards, beside the tools when they are on the left.
     const kitX = dock.edge === 'left' ? gap + r.width + side + 8 : gap, kitLeft = on || styleOpen ? kitX + KIT : 0;
@@ -179,6 +186,8 @@
     b.style.setProperty('--drop', dock.edge === 'top' ? r.height + side + 10 + 'px' : '0px');
     A.toolInsets = { l: Math.max(40, dock.edge === 'left' ? r.width + side + 24 : 0, kitLeft + 24), r: Math.max(40, dock.edge === 'right' ? r.width + side + 24 : 0), t: top + 14 + (dock.edge === 'top' ? r.height + side + 8 : 0), b: 90 + (dock.edge === 'bottom' ? r.height + side + 8 : 0) };
   }
+  // It comes, goes and changes its width with the state of the session.
+  new ResizeObserver(() => placeTools()).observe($('live'));
   const mapBox = $('minimap'), mini = AC.minimap.create(A, mapBox.firstChild);
   function showMap(open) { mapBox.hidden = !open; $('zoom-map').setAttribute('aria-expanded', open); try { localStorage.setItem('minimap', open ? '1' : '0'); } catch {} placeTools(); mini.show(open); }
   function setDock(d) { Object.assign(dock, d); placeTools(); try { localStorage.setItem('toolbar', JSON.stringify(dock)); } catch {} }
