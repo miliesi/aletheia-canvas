@@ -24,7 +24,7 @@
     sidet: '<rect x="5" y="5" width="14" height="14" stroke-dasharray="1 3.600"/><path d="M5 5h14" stroke-width="3.400"/>', sider: '<rect x="5" y="5" width="14" height="14" stroke-dasharray="1 3.600"/><path d="M19 5v14" stroke-width="3.400"/>', sideb: '<rect x="5" y="5" width="14" height="14" stroke-dasharray="1 3.600"/><path d="M5 19h14" stroke-width="3.400"/>', sidel: '<rect x="5" y="5" width="14" height="14" stroke-dasharray="1 3.600"/><path d="M5 5v14" stroke-width="3.400"/>',
     up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>', tofront: '<path d="M5 4h14M12 20V8M7 13l5-5 5 5"/>', toback: '<path d="M5 20h14M12 4v12M7 11l5 5 5-5"/>',
     style: '<path d="M12 3.500c-5 0-9 3.700-9 8.500s3.800 8.500 8.300 8.500c1.500 0 2.200-1 1.900-2.200-.4-1.600.5-2.800 2.200-2.800H18c2 0 3-1.500 3-3.700 0-4.700-4-8.300-9-8.300z"/><g fill="currentColor" stroke="none"><circle cx="7.500" cy="11.500" r="1.400"/><circle cx="10.500" cy="7.700" r="1.400"/><circle cx="15" cy="7.900" r="1.400"/><circle cx="17.600" cy="11.300" r="1.400"/></g>', diagram: '<path d="M3 9h18M10 4v10M14 9l5 9M6 19h6"/>',
-    blank: '<rect x="4" y="4" width="16" height="16" rx="2"/>',
+    help: '<path d="M8.500 9a3.500 3.500 0 1 1 5.200 3.100c-1.100.6-1.700 1.300-1.700 2.700"/><path d="M12 18.600v.1" stroke-width="2.800"/>', map: '<path d="M3 6.500l6-2.500 6 2.500 6-2.500v13.500l-6 2.500-6-2.500-6 2.500zM9 4v13.500M15 6.500V20"/>', blank: '<rect x="4" y="4" width="16" height="16" rx="2"/>',
   };
   const svg = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -39,7 +39,7 @@
     ['keep', 'Păstrează unealta după desenare', 'Q', 'unlock'], null, ['hand', 'Mută tabla', 'M'], ['select', 'Selectează', 'S'], null,
     ['rect', 'Dreptunghi', 'D', 'box'], ['diamond', 'Romb', 'O'], ['ellipse', 'Elipsă', 'E', 'circle'], ['shapes', 'Alte forme', 'F', 'shape'], null,
     ['arrow', 'Săgeată', 'A', 'h1r'], ['line', 'Linie', 'L', 'minus'], ['pen', 'Desen', 'N'], ['text', 'Text', 'T', 'letter'], null,
-    ['note', 'Card', 'C'], ['node', 'Hartă mentală', 'H'], ['zone', 'Zonă cu nume', 'Z'], ['passage', 'Text biblic', 'B'], ['image', 'Imagine', 'I'], null, ['eraser', 'Radieră', 'R'],
+    ['note', 'Card', 'C'], ['node', 'Hartă mentală', 'H'], ['zone', 'Zonă cu nume', 'Z'], ['image', 'Imagine', 'I'], null, ['eraser', 'Radieră', 'R'], null, ['passage', 'Text biblic', 'B'],
   ];
   const HINTS = {
     zone: 'Trage peste partea de tablă pe care vrei să o delimitezi, apoi scrie-i numele.',
@@ -78,7 +78,7 @@
     const text = b.dataset.tip; if (!text || b.disabled) return hideTip();
     const m = text.match(/^(.*?)(?: \(([^()]+)\))?$/); tip.replaceChildren(m[1]); if (m[2]) tip.append(el('kbd', { textContent: m[2] }));
     tip.hidden = false; tip.style.left = tip.style.top = '0px';
-    const r = b.getBoundingClientRect(), q = tip.getBoundingClientRect(), side = b.closest('.tools:not(.flat), .palette:not(.flat), .easel');
+    const r = b.getBoundingClientRect(), q = tip.getBoundingClientRect(), side = b.closest('.tools:not(.flat), .palette:not(.flat)');
     let x = r.left + r.width / 2 - q.width / 2, y = r.bottom + 8;
     if (side) { y = r.top + r.height / 2 - q.height / 2; x = r.right + 8 + q.width < innerWidth ? r.right + 8 : r.left - 8 - q.width; }
     else if (y + q.height > innerHeight - 8) y = r.top - 8 - q.height;
@@ -101,13 +101,13 @@
   bar.prepend(el('div', { className: 'tools-head' }, grip, fold));
   const KIT = 164, safe = n => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(n)) || 0;
   // Where the tools may lie. On the left they stop above the easel.
-  function room() { const gap = 12, top = gap + safe('--safe-t'), W = innerWidth, H = innerHeight, under = gap + safe('--safe-b') + (dock.edge === 'left' ? 64 : 0); return { top, gap, W, H, roomW: W - 2 * gap, roomH: H - top - under }; }
+  function room() { const gap = 12, top = gap + safe('--safe-t'), W = innerWidth, H = innerHeight, under = gap + safe('--safe-b') + (dock.edge === 'left' || dock.edge === 'right' ? 64 : 0); return { top, gap, W, H, roomW: W - 2 * gap, roomH: H - top - under }; }
   function placeTools() {
     const flat = dock.edge === 'top' || dock.edge === 'bottom', b = document.body;
     b.dataset.dock = dock.edge; bar.classList.toggle('flat', flat); bar.classList.toggle('folded', !dock.open); bar.classList.remove('compact');
     fold.setAttribute('aria-expanded', dock.open); fold.title = dock.open ? 'Închide uneltele' : 'Deschide uneltele'; fold.setAttribute('aria-label', fold.title);
     const kit = $('easel-box');
-    if (A.phone) { kit.style.cssText = ''; return; }
+    if (A.phone) { kit.style.cssText = mapBox.style.cssText = ''; return; }
     const { top, gap, W, H, roomW, roomH } = room();
     // Measured from the corner, because a bar near the right edge would wrap too early.
     bar.style.left = gap + 'px'; bar.style.top = top + 'px'; if (paletteOpen) palette.style.left = gap + 'px';
@@ -125,18 +125,27 @@
       palette.style.left = Math.round(flat ? hold(x + (r.width - q.width) / 2, gap, W - gap - q.width) : dock.edge === 'left' ? x + r.width + 8 : x - 8 - q.width) + 'px';
       palette.style.top = Math.round(flat ? (dock.edge === 'top' ? y + r.height + 8 : y - 8 - q.height) : hold(y, top, top + roomH - q.height)) + 'px';
     }
-    // The easel stays in the bottom left corner. It moves up only when the tools lie across that corner.
-    const easel = $('easel'), size = easel.offsetWidth, on = !kit.hidden, over = dock.edge === 'bottom' && Math.min(x, paletteOpen ? palette.getBoundingClientRect().left : x) < gap + size + 8;
+    // The easel, undo and zoom share the bottom left corner. They move up only when the tools lie across that corner.
+    const corner = document.querySelector('.corner'), size = corner.offsetWidth, on = !kit.hidden, over = dock.edge === 'bottom' && Math.min(x, paletteOpen ? palette.getBoundingClientRect().left : x) < gap + size + 8;
     b.style.setProperty('--lift-l', over ? r.height + side + 10 + 'px' : '0px');
-    // Its menu opens upwards, beside the tools when they are on the left.
+    // The help button, in the other corner, does the same.
+    const end = Math.max(x + r.width, paletteOpen ? palette.getBoundingClientRect().right : 0), overR = dock.edge === 'bottom' && end > W - gap - $('help-corner').offsetWidth - 8;
+    b.style.setProperty('--lift-r', overR ? r.height + side + 10 + 'px' : '0px');
+    // The menu of the easel opens upwards, beside the tools when they are on the left.
     const kitX = dock.edge === 'left' ? gap + r.width + side + 8 : gap, kitLeft = on || styleOpen ? kitX + KIT : 0;
-    let y0 = top, y1 = easel.getBoundingClientRect().top - 8;
+    let y0 = top, y1 = corner.getBoundingClientRect().top - 8;
     if (flat) for (const q of [bar, palette]) { const t = q.getBoundingClientRect(); if (q.hidden || t.left > kitX + KIT + 8) continue; if (dock.edge === 'top') y0 = Math.max(y0, t.bottom + 8); else y1 = Math.min(y1, t.top - 8); }
     kit.style.left = kitX + 'px'; kit.style.bottom = Math.round(H - y1) + 'px'; kit.style.maxHeight = Math.max(160, y1 - y0) + 'px';
-    b.style.setProperty('--lift', dock.edge === 'bottom' ? r.height + side + 10 + 'px' : '0px');
+    // The small map opens above the zoom, past the menu of the easel when that is open.
+    if (!mapBox.hidden) {
+      const from = Math.max(document.querySelector('.zoom').getBoundingClientRect().left, on ? kitX + KIT + 8 : dock.edge === 'left' ? kitX : gap), end = W - gap - (dock.edge === 'right' ? r.width + side + 8 : 0);
+      mapBox.style.left = Math.round(Math.max(gap, Math.min(from, end - mapBox.offsetWidth))) + 'px'; mapBox.style.bottom = Math.round(H - y1) + 'px';
+    }
     b.style.setProperty('--drop', dock.edge === 'top' ? r.height + side + 10 + 'px' : '0px');
     A.toolInsets = { l: Math.max(40, dock.edge === 'left' ? r.width + side + 24 : 0, kitLeft + 24), r: Math.max(40, dock.edge === 'right' ? r.width + side + 24 : 0), t: top + 14 + (dock.edge === 'top' ? r.height + side + 8 : 0), b: 90 + (dock.edge === 'bottom' ? r.height + side + 8 : 0) };
   }
+  const mapBox = $('minimap'), mini = AC.minimap.create(A, mapBox.firstChild);
+  function showMap(open) { mapBox.hidden = !open; $('zoom-map').setAttribute('aria-expanded', open); try { localStorage.setItem('minimap', open ? '1' : '0'); } catch {} placeTools(); mini.show(open); }
   function setDock(d) { Object.assign(dock, d); placeTools(); try { localStorage.setItem('toolbar', JSON.stringify(dock)); } catch {} }
   fold.onclick = () => setDock({ open: !dock.open });
   let hold = null;
@@ -177,11 +186,11 @@
   { const r = button('rect', 'Chenar', () => pickShape('rect')), t = el('button', { type: 'button', title: 'Cuvânt nou', textContent: 'A', className: 'letter', onclick: () => A.setTool('word') }); r.dataset.sym = 'rect'; t.dataset.sym = 'word'; t.setAttribute('aria-label', 'Cuvânt nou'); palette.append(r, t); }
   const more = toolButton('diagram', 'Unelte pentru diagrame biblice', 'G', () => showPalette(!paletteOpen));
   more.classList.add('opens');
-  more.setAttribute('aria-controls', 'palette'); bar.append(sep(), more);
+  more.setAttribute('aria-controls', 'palette'); bar.append(more);
   function showPalette(open) { paletteOpen = open; try { localStorage.setItem('palette', open ? '1' : '0'); } catch {} placeTools(); }
 
   const setIcon = (id, n) => { $(id).innerHTML = svg(n); };
-  for (const [id, n] of [['undo', 'undo'], ['redo', 'redo'], ['menu-btn', 'menu'], ['zoom-out', 'minus'], ['zoom-in', 'plus'], ['zoom-fit', 'fit']]) setIcon(id, n);
+  for (const [id, n] of [['undo', 'undo'], ['redo', 'redo'], ['menu-btn', 'menu'], ['zoom-out', 'minus'], ['zoom-in', 'plus'], ['zoom-fit', 'fit'], ['zoom-map', 'map'], ['help-btn', 'help']]) setIcon(id, n);
   document.querySelectorAll('.icon.close').forEach(b => { b.innerHTML = svg('close'); });
   document.querySelectorAll('dialog .close').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
   document.querySelectorAll('dialog').forEach(d => d.addEventListener('pointerdown', e => { if (e.target === d && d.id !== 'ask-dlg' && d.id !== 'passage-dlg') { const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); } }));
@@ -401,14 +410,15 @@
 
   // ---------- the menu of the easel ----------
   $('undo').onclick = A.cmd.undo; $('redo').onclick = A.cmd.redo;
-  $('zoom-in').onclick = () => A.cmd.zoom(1.25); $('zoom-out').onclick = () => A.cmd.zoom(0.8); $('zoom-value').onclick = A.cmd.zoom100; $('zoom-fit').onclick = A.cmd.fitAll;
+  $('zoom-in').onclick = () => A.cmd.zoom(1.25); $('zoom-out').onclick = () => A.cmd.zoom(0.8); $('zoom-value').onclick = A.cmd.zoom100; $('zoom-fit').onclick = A.cmd.fitAll; $('zoom-map').onclick = () => showMap(mapBox.hidden);
+  try { if (localStorage.getItem('minimap') === '1') showMap(true); } catch {}
   $('title').addEventListener('change', () => A.ontitle(A.rename($('title').value)));
   $('title').addEventListener('keydown', e => { if (e.key === 'Enter') $('title').blur(); });
   $('title').addEventListener('focus', () => A.closeEditor());
   function menu(open) { if (menuOpen !== open) { menuOpen = open; panel(); } }
   for (const [t, fn, wide] of [
     ['Tablele mele', () => $('boards-btn').click()], ['Salvează tabla ca fișier', () => saveFile([A.record()], A.meta.title)], ['Deschide fișier', () => $('file-input').click()], ['Descarcă tabla (PNG)', () => exportPng()],
-    ['Descarcă selecția (PNG)', () => exportPng(true), true], ['Ajutor și taste', () => $('help-dlg').showModal()],
+    ['Descarcă selecția (PNG)', () => exportPng(true), true], ['Ajutor și taste', () => A.onhelp()],
   ]) { const b = el('button', { type: 'button', textContent: t, onclick: () => { menu(false); fn(); } }); b.setAttribute('role', 'menuitem'); if (wide) { b.className = 'wide-only'; b.id = 'png-sel'; } else if (t === 'Salvează tabla ca fișier') b.className = 'phone-only'; $('menu').append(b); }
   const places = el('div', { className: 'places wide-only' }, el('span', { textContent: 'Unelte' }));
   for (const [edge, [icon, name]] of Object.entries(EDGES)) { const b = button(icon, 'Uneltele: ' + name.toLowerCase(), () => { setDock({ edge, at: edge === 'left' || edge === 'right' ? 0 : 0.5, open: true }); menu(false); }); b.setAttribute('role', 'menuitem'); places.append(b); }
@@ -418,7 +428,15 @@
   $('menu').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { menu(false); (easelBox.hidden ? easel : $('menu-btn')).focus(); } const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); const l = [...$('menu').querySelectorAll('button')].filter(b => !b.disabled && b.offsetParent); l[(l.indexOf(document.activeElement) + d + l.length) % l.length].focus(); } });
 
   // ---------- files ----------
-  function download(blob, name) { const a = el('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); }
+  // Safari on iPad asks to "download on github.io", which reads as if the file went there. The system sheet
+  // offers "Save to Files" instead. Everywhere else, and when the sheet refuses, it is a plain download.
+  async function download(blob, name) {
+    if (navigator.maxTouchPoints > 1 && /Mac|iPad|iPhone/.test(navigator.platform)) {
+      try { const file = new File([blob], name, { type: blob.type }); if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    plainDownload(blob, name);
+  }
+  function plainDownload(blob, name) { const a = el('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); }
   const fileName = t => (t.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Tablă').slice(0, 80);
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   async function saveFile(boards, name) {
@@ -525,15 +543,19 @@
     A.addNote(t, noteColor, by);
   });
 
-  const HELP = [
-    ['Mută tabla', 'Trage cu două degete, sau ține apăsat Spațiu și trage. Merge și cu rotița.'], ['Mărește', 'Apropie sau depărtează degetele, sau ⌘/Ctrl și rotița.'], ['Scrie', 'Dublu clic pe un element. Dublu clic pe un loc gol adaugă text.'],
-    ['Leagă', 'Selectează un element și trage de unul dintre punctele aurii până la alt element. Dacă dai drumul pe un punct, săgeata rămâne acolo. Dacă dai drumul în interior, își alege singură latura.'],
-    ['Hartă mentală', 'Tab adaugă o ramură, Enter una alături. Trage o ramură peste alta ca să o muți acolo. „Aliniere automată” așază singură ramurile; „Liberă” le lasă unde le pui.'], ['Ramuri', 'Săgețile trec de la o ramură la alta, ⇧ și sus sau jos schimbă ordinea, ⇧ B selectează toată ramura. În timp ce scrii, ⌘/Ctrl Enter adaugă o ramură.'], ['Comentariu', '⇧ C pe un element selectat adaugă o notă mică, legată de el.'], ['Scrie repede', 'Atinge scurt Spațiu ca să scrii în elementul selectat.'], ['Bara de unelte', 'Ține mouse-ul pe un icon ca să-i vezi numele; litera mică este tasta. Lacătul (Q) păstrează unealta după fiecare desen. Triunghiul închide bara, iar de puncte o tragi la stânga, la dreapta, sus sau jos.'], ['Paleta și meniul', 'Iconul din stânga jos sau tasta P. Acolo sunt numele tablei, anularea, salvarea, tablele tale și restul meniului (≡). Când selectezi ceva, tot acolo sunt acțiunile: grupare, zonă, blocare, dublare, ștergere. Mai jos sunt stilurile uneltei alese sau ale elementelor selectate: culori, grosime, linie, trasare de mână, font, opacitate, straturi. Ce alegi rămâne și pentru următoarele elemente de același fel.'], ['Straturi', '⌘/Ctrl ] și [ mută cu un strat, iar cu ⇧ până în față sau în spate.'], ['Diagramă', 'G deschide simbolurile. La „Biblie” alege „Pe cuvinte”, sau desparte în cuvinte un bloc deja pus. Cuvintele și liniile se aliniază singure când le muți; ține apăsat Alt ca să le așezi liber. Tastele , și . rotesc selecția.'], ['Text biblic', 'Tab și ⇧ Tab indentează blocul. În timp ce scrii, ⌘/Ctrl Enter îl împarte la cursor.'],
-    ['Mai multe elemente', '⇧ și clic, sau trage un chenar pe loc gol.'], ['Anulează / Refă', '⌘/Ctrl Z, respectiv ⇧ ⌘/Ctrl Z'], ['Copiază, lipește, dublează', '⌘/Ctrl C, V, D'], ['Carduri', 'Paleta de stil are înfățișări gata făcute, iar „Laturi, umbră, antet” adaugă antet, subsol sau etichete laterale. Dublu clic pe un antet îi schimbă textul.'], ['Zone cu nume', 'Z, apoi trage peste o parte din tablă, sau selectează elemente și apasă „Zonă cu nume”. Ce pui înăuntru se mută odată cu zona. Ștergerea zonei lasă elementele pe tablă.'], ['Grupează, separă', 'Selectează mai multe elemente și apasă „Grupează” (⌘/Ctrl G) sau „Separă” (⇧ ⌘/Ctrl G). Pe tabletă, „Alege mai multe” te lasă să le atingi pe rând.'], ['Salvează ca fișier', '⌘/Ctrl S'],
-    ['Unelte', TOOLS.filter(Boolean).map(([, n, k]) => `${k} ${n.toLowerCase()}`).join(', ') + ', G diagrame, P paleta și meniul'],
-  ];
-  $('help').append(el('table', {}, el('tbody', {}, ...HELP.map(([a, b]) => el('tr', {}, el('td', { textContent: a }), el('td', { textContent: b }))))), el('p', { className: 'note', textContent: 'Tablele nu pleacă de pe acest dispozitiv decât dacă le trimiți tu, ca fișier sau imagine.' }));
-  A.onhelp = () => $('help-dlg').showModal();
+  const TOPICS = AC.help.topics(TOOLS); let topic = 'start';
+  const entry = ([t, d, k]) => el('div', { className: 'help-item' }, el('dt', {}, t, ...(k ? [el('kbd', { textContent: k })] : [])), el('dd', { textContent: d }));
+  function showHelp() {
+    const q = $('help-search').value.trim(), found = AC.help.search(TOPICS, q);
+    for (const b of $('help-topics').children) b.setAttribute('aria-current', !q && b.dataset.topic === topic);
+    $('help').replaceChildren(...(q ? found : TOPICS.filter(t => t.id === topic)).flatMap(t => [el('h3', { textContent: t.name }), el('dl', {}, ...t.items.map(entry))]));
+    if (q && !found.length) $('help').append(el('p', { className: 'note', textContent: 'Nu am găsit nimic. Încearcă un singur cuvânt, de exemplu „săgeată” sau „salvează”.' }));
+    $('help').scrollTop = 0;
+  }
+  for (const t of TOPICS) { const b = el('button', { type: 'button', textContent: t.name, onclick: () => { topic = t.id; $('help-search').value = ''; showHelp(); } }); b.dataset.topic = t.id; $('help-topics').append(b); }
+  $('help-search').addEventListener('input', showHelp);
+  A.onhelp = () => { A.closeEditor(); $('help-search').value = ''; if (A.phone) topic = 'phone'; showHelp(); $('help-dlg').showModal(); $('help-topics').querySelector('[aria-current=true]').focus(); };
+  $('help-btn').onclick = () => A.onhelp();
 
   // ---------- start ----------
   (async () => {

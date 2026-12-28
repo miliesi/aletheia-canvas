@@ -1,6 +1,6 @@
 // Run with: node --test tests/
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path');
-for (const f of ['geom', 'model', 'passage', 'mindmap', 'diagram']) require(path.join(__dirname, '../js', f + '.js'));
+for (const f of ['geom', 'model', 'passage', 'mindmap', 'diagram', 'minimap', 'help']) require(path.join(__dirname, '../js', f + '.js'));
 const AC = globalThis.AC;
 const { Board, geom: G, passage, mind, diagram, cleanElements } = globalThis.AC;
 const near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-6, `${m || ''} ${a} != ${b}`);
@@ -169,4 +169,25 @@ test('layers: one step passes only what overlaps', () => {
 test('opacity, hand-drawn and dotted lines survive a file', () => {
   const [a, b, c] = cleanElements([{ id: 'a', type: 'arrow', dash: 'dot', rg: 2, op: 40 }, { id: 'b', type: 'text', rg: 1, op: 0 }, { id: 'c', type: 'shape', rg: 9, op: 100 }]);
   assert.deepEqual([a.dash, a.rg, a.op], ['dot', 2, 40]); assert.deepEqual([b.rg, b.op], [undefined, 10]); assert.deepEqual([c.rg, c.op], [undefined, undefined]);
+});
+test('small map: a tap picks the element, then what is near, then the zone', () => {
+  const b = new Board([{ id: 'z', type: 'zone', x: 0, y: 0, w: 900, h: 600, z: 1, text: '' }, { id: 'a', type: 'note', x: 100, y: 100, w: 100, h: 100, z: 2, text: '' }, { id: 'b', type: 'note', x: 150, y: 100, w: 100, h: 100, z: 3, text: '' }]);
+  const at = (x, y, near = 10) => AC.minimap.pick(b, { x, y }, near)?.id;
+  assert.equal(at(120, 150), 'a'); assert.equal(at(170, 150), 'b'); assert.equal(at(255, 150), 'b'); assert.equal(at(94, 150), 'a'); assert.equal(at(265, 150), 'z'); assert.equal(at(500, 400), 'z'); assert.deepEqual(b.sorted().map(e => e.id), ['z', 'a', 'b']); assert.equal(at(2000, 0), undefined);
+});
+test('small map: the whole board fits and stays centered', () => {
+  const m = AC.minimap.fitTo({ x: -100, y: 50, w: 1000, h: 200 }, 224, 150, 6);
+  assert.ok(Math.abs((-100 - m.x) * m.k - 6) < 1e-6); assert.ok(Math.abs((900 - m.x) * m.k - 218) < 1e-6); assert.ok(Math.abs((150 - m.y) * m.k - 75) < 1e-6);
+});
+test('help: every entry is complete, every tool is explained, the text is clean', () => {
+  const ids = Object.keys(AC.help.TOOL_HELP), src = require('node:fs').readFileSync(path.join(__dirname, '../js/ui.js'), 'utf8');
+  const tools = [...src.slice(src.indexOf('const TOOLS = ['), src.indexOf('const HINTS')).matchAll(/\['(\w+)', '([^']+)', '(\w)'/g)].map(m => m.slice(1, 4));
+  assert.ok(tools.length > 15); assert.deepEqual(tools.map(t => t[0]).sort(), ids.sort());
+  const all = AC.help.topics(tools), items = all.flatMap(t => t.items);
+  assert.equal(new Set(all.map(t => t.id)).size, all.length);
+  for (const [t, d] of items) { assert.ok(t && d, t); assert.doesNotMatch(t + d, /[\u2014\u2013şţŞŢ]/); }
+});
+test('help: search ignores marks and case, and needs every word', () => {
+  const all = AC.help.topics([]), hit = q => AC.help.search(all, q).flatMap(t => t.items.map(i => i[0]));
+  assert.ok(hit('SAGETI').includes('Leagă două elemente')); assert.ok(hit('github').includes('Unde sunt tablele mele')); assert.deepEqual(hit('zzz'), []); assert.deepEqual(hit('  '), []); assert.ok(hit('fisier ipad').length === 1);
 });

@@ -19,15 +19,32 @@
 
 <nav id="tools" class="bar tools" aria-label="Unelte"></nav>
 <div id="palette" class="bar palette" role="toolbar" aria-label="Unelte de diagramă" hidden></div>
+<div class="corner">
 <button id="easel" class="easel" aria-controls="easel-box" aria-expanded="false"></button>
+<div class="bar steps wide-only" role="group" aria-label="Anulează și refă">
+  <button id="undo" class="icon" title="Anulează (⌘/Ctrl Z)" aria-label="Anulează"></button>
+  <button id="redo" class="icon" title="Refă (⇧ ⌘/Ctrl Z)" aria-label="Refă"></button>
+</div>
+<div class="bar zoom" aria-label="Mărire">
+  <button id="zoom-out" class="icon" aria-label="Micșorează" title="Micșorează"></button>
+  <button id="zoom-value" title="Mărime reală">100%</button>
+  <button id="zoom-in" class="icon" aria-label="Mărește" title="Mărește"></button>
+  <button id="zoom-fit" class="icon" aria-label="Arată toată tabla" title="Arată toată tabla (⇧ 1)"></button>
+</div>
+<div class="bar">
+  <button id="zoom-map" class="icon" aria-label="Harta tablei" title="Harta tablei" aria-controls="minimap" aria-expanded="false"></button>
+</div>
+</div>
+<div id="help-corner" class="bar wide-only">
+  <button id="help-btn" class="icon" aria-label="Ajutor" title="Ajutor (?)" aria-haspopup="dialog"></button>
+</div>
+<div id="minimap" class="bar" hidden><canvas tabindex="0" role="img" aria-label="Harta tablei. Săgețile mută vederea."></canvas></div>
 <aside id="easel-box" class="bar style" aria-label="Paletă și meniu" hidden>
   <div class="app-head">
     <button id="boards-btn" class="brand" title="Tablele mele" aria-label="Tablele mele"><img src="assets/logo.png" alt="" width="34" height="34"></button>
     <input id="title" aria-label="Numele tablei" maxlength="200" autocomplete="off" spellcheck="false">
   </div>
   <div class="app-row wide-only">
-    <button id="undo" class="icon" title="Anulează (⌘/Ctrl Z)" aria-label="Anulează"></button>
-    <button id="redo" class="icon" title="Refă (⇧ ⌘/Ctrl Z)" aria-label="Refă"></button>
     <button id="save" class="primary" title="Salvează tabla ca fișier (⌘/Ctrl S)" aria-label="Salvează tabla ca fișier">Salvează</button>
     <button id="menu-btn" class="icon" title="Meniu" aria-label="Meniu" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"></button>
   </div>
@@ -39,12 +56,6 @@
 </aside>
 <div id="tip" aria-hidden="true" hidden></div>
 <p id="hint" hidden></p>
-<div class="bar zoom" aria-label="Mărire">
-  <button id="zoom-out" class="icon" aria-label="Micșorează" title="Micșorează"></button>
-  <button id="zoom-value" title="Mărime reală">100%</button>
-  <button id="zoom-in" class="icon" aria-label="Mărește" title="Mărește"></button>
-  <button id="zoom-fit" class="icon" aria-label="Arată toată tabla" title="Arată toată tabla (⇧ 1)"></button>
-</div>
 <button id="phone-note" class="primary">Adaugă card</button>
 
 <dialog id="boards-dlg" aria-labelledby="boards-h">
@@ -84,7 +95,11 @@
 
 <dialog id="help-dlg" aria-labelledby="help-h">
   <div class="dlg-head"><h2 id="help-h">Ajutor</h2><button class="icon close" aria-label="Închide"></button></div>
-  <div id="help"></div>
+  <input id="help-search" type="search" placeholder="Caută, de exemplu: săgeată" aria-label="Caută în ajutor" autocomplete="off">
+  <div class="help-body">
+    <nav id="help-topics" aria-label="Capitole"></nav>
+    <div id="help" tabindex="0" role="region" aria-label="Conținutul ajutorului"></div>
+  </div>
 </dialog>
 
 <dialog id="ask-dlg" aria-labelledby="ask-h">
@@ -104,6 +119,8 @@
 <script src="js/storage.js"></script>
 <script src="js/templates.js"></script>
 <script src="js/app.js"></script>
+<script src="js/minimap.js"></script>
+<script src="js/help.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>

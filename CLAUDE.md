@@ -37,9 +37,13 @@ Stabilit prin grilling și confirmat de utilizator.
 - Paleta de stil (`#style`, tasta P) ține tot ce schimbă înfățișarea, după unealta aleasă sau după selecție. `A.style[unealtă]` păstrează stilul pentru elementele noi.
 - Câmpuri noi: `op` (opacitate 10-99), `rg` (trasare de mână 1 sau 2; card, formă, săgeată), `dash: 'dot'` la săgeți. Desenul de mână este scris aici, fără cod din Excalidraw.
 - Tastele uneltelor sunt inițialele românești; când inițiala e ocupată, altă literă din nume (rOmb, deseN, săgeAtă, diaGramă). Q rămâne pentru lacăt. Comentariul este ⇧ C.
-- Fără bară superioară (cerut 2026-12-28): iconul cu paleta de pictor (`#easel`, tasta P) stă în stânga jos. Panoul lui (`#easel-box`) are numele tablei, anulare, refacere, salvare, meniul (≡, `#menu`) și stilurile (`#style`). Stilurile apar singure când e ceva de stilizat; meniul se închide la prima apăsare pe tablă. Dacă salvarea nu reușește, iconul primește un „!” roșu. Panoul este cu 40% mai mic decât la început (164 px, cerut), cu text de minimum 11 px, în afară de butonul „Cursiv”.
+- Fără bară superioară (cerut 2026-12-28): iconul cu paleta de pictor (`#easel`, tasta P) stă în stânga jos. Panoul lui (`#easel-box`) are numele tablei, salvare, meniul (≡, `#menu`) și stilurile (`#style`). Stilurile apar singure când e ceva de stilizat; meniul se închide la prima apăsare pe tablă. Dacă salvarea nu reușește, iconul primește un „!” roșu. Panoul este cu 40% mai mic decât la început (164 px, cerut), cu text de minimum 11 px, în afară de butonul „Cursiv”.
 - Textele interfeței sunt mici, la cerere: 13 px de bază, minimum 11 px. Textul de pe table nu depinde de ele.
 - Fără bară de jos (cerut 2026-12-28): acțiunile selecției (`actions` în `ui.js`) sunt prima secțiune din paletă. Elementul `#panel` nu mai există.
+- Colțul din stânga jos (`.corner`): paleta, apoi anulează și refă, apoi zoomul (îngust), apoi harta. În dreapta jos stă singur ajutorul „?” (`#help-corner`). Fiecare colț urcă atunci când bara de unelte trece peste el.
+- În bara de unelte, textul biblic și diagramele biblice formează un grup separat, la capăt.
+- Harta mică (`js/minimap.js`, buton separat după zoom): tragerea mută vederea, atingerea unui element îl selectează și îl aduce în mijloc. Pe telefon doar mută vederea.
+- Ajutorul (`js/help.js`, butonul „?”) are capitole și căutare fără diacritice. Uneltele și tastele lor vin din `TOOLS`. Când se schimbă o funcție, se schimbă și textul ei de aici.
 
 ## Reguli de lucru
 

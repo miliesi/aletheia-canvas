@@ -19,7 +19,7 @@
       note: { fill: '#f6d97a', bw: 1 }, shape: { fill: '#fffdf8', stroke: '#0f1e33', sw: 2 }, arrow: { style: 'curve', heads: 'end', color: '#0f1e33', sw: 2.5 }, line: { style: 'straight', heads: 'none', color: '#0f1e33', sw: 2.5 },
       pen: { color: '#0f1e33', sw: 4 }, text: { color: '#0f1e33', fs: 20 }, node: { color: '#0f1e33' }, zone: {}, sym: { color: '#0f1e33', sw: 2 },
     },
-    editing: null, NOTE_COLORS, INKS, onchange: () => {}, onstatus: () => {}, onerror: () => {}, ontool: () => {}, onstrip: () => {}, onkey: () => false,
+    editing: null, NOTE_COLORS, INKS, onchange: () => {}, onstatus: () => {}, onerror: () => {}, ontool: () => {}, onstrip: () => {}, onkey: () => false, onpaint: () => {},
     get phone() { return phoneQuery.matches; },
   };
   phoneQuery.addEventListener('change', () => { closeEditor(); select([]); setTool('select'); });
@@ -114,6 +114,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     overlay();
     if (A.editing) placeEditor();
+    A.onpaint();
   }
   const dot = (p, r, fill, stroke) => { ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = 1.75; ctx.stroke(); };
   const ACCENT = '#b07f1f';
@@ -1006,6 +1007,8 @@
 
   new ResizeObserver(resizeCanvas).observe(canvas);
   Object.assign(A, {
+    // Brings a point of the board to the middle of the screen, or of the part that no bar covers.
+    centerOn(p, free) { const z = A.view.z, i = free ? insets() : { l: 0, r: 0, t: 0, b: 0 }; A.view = { z, x: p.x - (i.l + W - i.r) / 2 / z, y: p.y - (i.t + H - i.b) / 2 / z }; viewChanged(); },
     reveal: id => fitIfHidden(id), draw, fit, select, setTool, change, chosen, one, addImage, addNote, addPassage, addWords, withZones, openBoard, newBoard, rename, flush, record, closeEditor, imagesReady, image, world, screen, toolOption(o) { Object.assign(A.options, o); A.onchange(); draw(); },
     announce: m => channel && channel.postMessage(m), forget() { dirty = false; clearTimeout(timer); },
   });
